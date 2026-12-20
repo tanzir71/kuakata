@@ -32,8 +32,9 @@ export const propMat = grade(new THREE.MeshLambertMaterial({ vertexColors: true,
 // ---- waves: one definition, used by GLSL and by JS for buoyancy
 export const WAVES = [ // dirX, dirZ, length m, steepness share
   [0.86, 0.51, 46, .50], [0.62, 0.78, 27, .28], [0.98, -0.17, 15, .14], [0.30, 0.95, 8.5, .08]];
+const offset=[0,0,0]
 export function wave(x:number, z:number, t:number, amp:number) { // returns [dx, y, dz]
-  let X = 0, Y = 0, Z = 0; for (const [dx, dz, L, a] of WAVES) { const k = 2 * Math.PI / L, w = Math.sqrt(9.81 * k), p = k * (dx * x + dz * z) - w * t, A = amp * a; X += dx * A * .7 * Math.cos(p); Z += dz * A * .7 * Math.cos(p); Y += A * Math.sin(p); } return [X, Y, Z];
+  let X = 0, Y = 0, Z = 0; for (const [dx, dz, L, a] of WAVES) { const k = 2 * Math.PI / L, w = Math.sqrt(9.81 * k), p = k * (dx * x + dz * z) - w * t, A = amp * a; X += dx * A * .7 * Math.cos(p); Z += dz * A * .7 * Math.cos(p); Y += A * Math.sin(p); } offset[0]=X;offset[1]=Y;offset[2]=Z;return offset;
 }
 export function heightAt(x:number, z:number, t:number, amp:number) { let px = x, pz = z, w; for (let i = 0; i < 3; i++) { w = wave(px, pz, t, amp); px = x - w[0]; pz = z - w[2]; } return wave(px, pz, t, amp)[1]; }
 const G_WAVES = WAVES.map(([x, z, L, a],i) => `g(vec2(${x.toFixed(3)},${z.toFixed(3)}),${L.toFixed(2)},${a.toFixed(3)},uPhase[${i}],p,o,n);`).join('\n');

@@ -1,3 +1,4 @@
+import {detailLevels} from './detail'
 import {twist} from '../sim/work'
 import type {Voyage} from '../sim/voyage'
 import * as T from 'three'
@@ -26,10 +27,10 @@ export class Sea{
  chunks=new Map<string,Chunk>()
  pool:Chunk[]=[]
  pending=new Set<string>()
- batches=new Map<string,T.InstancedMesh>()
+ batches=new Map<string,T.InstancedMesh[]>()
  files:Record<string,string>={}
  loading=new Set<string>()
- ox=0;oz=0;view=56;cx=NaN;cz=0;tick=0;wave=0;time=0
+ steady=false;ox=0;oz=0;view=56;cx=NaN;cz=0;tick=0;wave=0;time=0
  constructor(public world:World,home:Home,public sky:Sky){
  const {scene,light:l,renderer:r}=this
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
@@ -46,7 +47,7 @@ export class Sea{
  this.worker.postMessage({seed:world.seed,home})
  this.resize()
  }
- resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight)}
+ resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<950?1:1.25));this.renderer.setSize(innerWidth,innerHeight)}
  async model(name:string){
  const root=(await loader.loadAsync('models/'+this.files[name])).scene.children[0]
  root.traverse(o=>{if(o instanceof T.Mesh){o.material=propMat;o.receiveShadow=o.castShadow=true}})
@@ -94,13 +95,18 @@ export class Sea{
  }})
  g=gs.length===1?gs[0]:mergeGeometries(gs)
  }
- const mesh=new T.InstancedMesh(g,propMat,512)
- mesh.frustumCulled=false;mesh.castShadow=k!=='foam';mesh.receiveShadow=true;mesh.count=0
- this.batches.set(k,mesh);this.scene.add(mesh)
+ const levels=detailLevels(g).map((geometry,i)=>{
+ const mesh=new T.InstancedMesh(geometry,propMat,512)
+ mesh.frustumCulled=false;mesh.castShadow=i===0&&k!=='foam';mesh.receiveShadow=i!==2;mesh.count=0
+ this.scene.add(mesh);return mesh
+ })
+ this.batches.set(k,levels)
  }
  put(k:string,x:number,z:number,y:number,ry:number,s=1){
- const m=this.batches.get(k)
- if(!m){if(!this.loading.has(k)&&this.files[k])void this.batch(k);return}
+ const levels=this.batches.get(k)
+ if(!levels){if(!this.loading.has(k)&&this.files[k])void this.batch(k);return}
+ const d=(x-this.cx)**2+(z-this.cz)**2
+ const m=levels[Math.min(levels.length-1,d>5000?2:d>1600?1:0)]
  if(m.count===512)return
  dummy.position.set(x-this.ox,y,z-this.oz);dummy.rotation.y=ry;dummy.scale.setScalar(s);dummy.updateMatrix();m.setMatrixAt(m.count++,dummy.matrix)
  }
@@ -171,9 +177,11 @@ export class Sea{
  this.rain.position.set(cx,-(this.time*21%18),cz)
  for(let j=0;j<4;j++)if(force>.1)this.put('gull',x-14+j*7,z+24-(this.time*9+j*4)%58,7,Math.PI,1.6)
  this.wave=this.water.uniforms.uAmp.value=s.waveAt(w,x,z,t)*1.3
- for(const batch of this.batches.values())batch.count=0
+ for(const levels of this.batches.values())for(const batch of levels)batch.count=0
  for(const c of this.chunks.values()){
- c.mesh.position.set(c.ox+64-ox,0,c.oz+64-oz);c.ground.position.copy(c.mesh.position);c.mesh.visible=true;c.ground.visible=c.land
+ c.mesh.position.set(c.ox+64-ox,0,c.oz+64-oz);c.ground.position.copy(c.mesh.position);const nearTile=Math.abs(c.ox+64-this.cx)<r*(ar+1.74)*.708+68&&Math.abs(c.oz+64-this.cz)<r*(ar+1.74)*.708+68
+ c.mesh.visible=nearTile;c.ground.visible=c.land&&nearTile
+ if(!nearTile)continue
  for(const p of c.props){
  const dx=p[1]-this.cx,dz=p[2]-this.cz
  if(Math.abs(dx-dz)>r*ar*1.42+18||Math.abs(dx+dz)>r*2.45+26)continue
@@ -234,10 +242,11 @@ export class Sea{
  }
  const net=game.run.net
  if(net)for(let j=Math.floor(net.pulled*net.points.length);j<net.points.length;j++){const p=net.points[j];this.put(j%5?'float':'cork',p.x,p.z,this.height(p.x,p.z)+.25,0,1.4)}
- for(const mesh of this.batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
+ for(const levels of this.batches.values())for(const mesh of levels){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
  const fx=Math.sin(ry),fz=Math.cos(ry),d=step(0,40,e),h=this.height(x,z)*d
  this.boat.position.set(x-ox,h,z-oz)
  this.boat.rotation.set(.9*Math.atan2(d*(this.height(x-fx*4,z-fz*4)-this.height(x+fx*4,z+fz*4)),8),ry,.7*Math.atan2(d*(this.height(x+fz*2,z-fx*2)-this.height(x-fz*2,z+fx*2)),4),'YXZ')
+ if(this.steady)this.boat.rotation.set(0,ry,0)
  this.wake.position.set(x-ox-fx*15,h+.18,z-oz-fz*15);this.wake.rotation.y=ry;this.wake.visible=m.v>2
  this.renderer.render(this.scene,cam)
  }

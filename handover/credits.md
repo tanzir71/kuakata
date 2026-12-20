@@ -11,6 +11,7 @@ On the credits screen:
 - Icons: pixelarticons by Gerrit Halfmann, MIT. Others drawn for this game
 - Three.js, MIT
 - Models, map, rules and interface made for this game, tanziro.com
-- Music and sounds: add each one with its licence in milestone 7
+- Original Web Audio arrangements in src/audio/sound.ts for day, lamp, storm and camp. CC0 1.0. Suno had no generation credits available.
+- Sound sources in the same file are generated from oscillators and filtered noise. Single-cylinder motor, plank wash, surf, wind, rain, gull calls, market voices, lamp hiss and horn are each released under CC0 1.0. No sampled recordings. https://creativecommons.org/publicdomain/zero/1.0/
 
 And one sentence on the same screen: "Weather signals, closed seasons and prices follow real ones, made simpler. This is a game: never use it to plan a trip to sea."

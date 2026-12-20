@@ -48,4 +48,58 @@ input,select{color:var(--ink);background:var(--paper);border:none;padding:4px}
 .offer{padding:4px 8px}
 #chart{height:auto;max-height:none;cursor:crosshair}
 .jobs article,.yard article{width:min(95vw,560px)}
+#rotate{display:none}
+#ui{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);width:auto;height:auto}
+.safe .red,.safe #weather .t-body{color:var(--paper);text-decoration:underline}
+.safe #weather .t-body::before{content:'Warning · '}
+.clear :is(.btn,.t-body,.t-title,.cap){font:700 16px/1.25 'Anek Bangla',sans-serif;letter-spacing:0}
+input[type=checkbox]{accent-color:var(--mustard)}
+@media(min-width:2200px){#ui{zoom:1.5}}
+@media(min-width:3300px){#ui{zoom:2}}
+@media(pointer:coarse),(max-width:950px){
+ #pad .btn,#action button{min-height:48px}
+ #pad .btn.p-mustard{border-image-source:inherit;color:var(--paper)}
+ #pad .btn{min-width:70px}
+ #stick{left:14px;bottom:18px}
+ #gear{right:10px;bottom:153px;flex-wrap:wrap;justify-content:end;max-width:180px}
+ #gear .btn{height:40px}
+ #weather{max-width:calc(100% - 300px);white-space:normal}
+ #weather .btn{height:40px}
+ #weather>div{max-width:100%;width:max-content}
+ #action{bottom:98px;right:12px}
+ #pad{right:10px;bottom:42px}
+ #hint .t-title{font:18.667px/20px 'Jersey 10'}
+ #hint{max-width:62vw;white-space:normal}
+ [data-name="Tide strip"] svg{width:min(34vw,360px)}
+ [data-name="Boat panel"]{gap:8px}
+ [data-name="Boat panel"] .bar i{width:4px!important}
+ [data-name="Boat panel"] [data-name=Meters]{column-gap:4px}
+ [data-name="Boat panel"] .t-head{font:27px/24px 'Jersey 15'}
+ [data-name="Hold"]{left:12px!important;bottom:146px!important}
+ .mark{right:14px;bottom:6px}
+ article{touch-action:pan-y;max-height:calc(100dvh - 46px)}
+ article>*{flex-shrink:0}
+ #menu.spot,#menu.sort{justify-content:end}
+ #menu.spot article,#menu.sort article{max-width:min(80vw,395px)}
+ .intro{max-height:100%;overflow:auto}
+ .credit{bottom:6px;font:18.667px/18px 'Jersey 10'}
+ #menu.title{padding-left:4vw}
+}
+@media(max-height:460px) and (orientation:landscape){
+ #menu.title .intro{gap:3px}
+ .intro .start{grid-template-columns:repeat(2,auto)}
+ .intro .start .mut{display:none}
+ .intro svg[data-name=Logo]{max-height:76px}
+ [data-name="Boat panel"]{bottom:5px!important;padding:0 4px!important}
+ #gear{bottom:155px}
+}
+@media(orientation:portrait) and (max-width:720px){
+ #rotate{display:flex;justify-content:center;position:absolute;left:0;right:0;top:42%;padding:12px;z-index:50}
+ #controls,#hud{visibility:hidden}
+ .modal #rotate{top:auto;bottom:38px;padding:2px}
+ .modal #menu{padding-bottom:94px}
+ .intro .start{min-width:min(270px,80vw)}
+ .intro svg{max-width:85vw}
+ .credit{display:none}
+}
 

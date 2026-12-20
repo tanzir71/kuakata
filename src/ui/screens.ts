@@ -1,3 +1,5 @@
+import {options,bindTo,commands,applySettings,keyName,labels} from './settings'
+import {saveCard} from './card'
 import {type Offer,TWISTS} from '../rules/generator'
 import {accept,instruction,twist} from '../sim/work'
 import {chartView} from './navigation'
@@ -33,7 +35,7 @@ export function storage(){let store;try{store=window.localStorage}catch{}return 
 export type Saves=ReturnType<typeof storage>
 export class Screens{
  board:Offer[]=[];zoom=20;mx=0;mz=0;mark?:{x:number,z:number}
- page='title';active=false;last=-1;failed=false;returnTo='';info='';bid=0;timer=0;launch=(r:State)=>{}
+ tapping=false;page='title';active=false;last=-1;failed=false;returnTo='';info='';bid=0;timer=0;launch=(r:State)=>{}
  constructor(public game:Voyage, public saves:Saves){
  const hud=el('hud')
  hud.innerHTML='<div id="location"></div><div id="strip"></div><div id="boat"></div><div id="wallet"></div><div id="catch"></div><div id="hint"></div><div id="gear"></div><div id="weather"></div><div id="action"></div><div id="keys"></div>'+mini('<canvas width="62" height="62" id="map" class="px" style="width:124px"></canvas>')
@@ -57,7 +59,7 @@ export class Screens{
  switch(page){
  case 'title':{
  const live=this.saves.loadRun()
- html=`<div class="col g20 intro"><div class="must">${bangla(GAME.native,20,2)}</div>${logo(innerWidth<700?4:innerHeight<540?5:7)}<div class="col g6 p-ink start">${live?resume+hint('Day '+(live.stats.days+1)+' · '+g.sky.clock(live.t)):''}${button('new','New run',!live)}${button('help','How to play')}${button('history','Past runs')}${button('about','About Kuakata')}${this.saves.persistent&&!this.failed?'':body('Storage unavailable · cannot save','ora')}</div></div><span class="abs t-body credit">${GAME.credit}</span>`
+ html=`<div class="col g20 intro"><div class="must">${bangla(GAME.native,20,2)}</div>${logo(innerWidth<700?4:innerHeight<540?5:7)}<div class="col g6 p-ink start">${live?resume+hint('Day '+(live.stats.days+1)+' · '+g.sky.clock(live.t)):''}${button('new','New run',!live)}${button('help','How to play')}${button('history','Past runs')}${button('settings','Settings')}${button('about','Credits')}${this.saves.persistent&&!this.failed?'':body('Storage unavailable · cannot save','ora')}</div></div><span class="abs t-body credit">${GAME.credit}</span>`
  break}
  case 'new':
  html=card('New run',hint('A patched shampan · Tk 3,000 in hand · Tk 45,000 owed')+
@@ -66,7 +68,7 @@ export class Screens{
  row('<label class="t-body">Sea seed <input id="seed" maxlength="32" value="'+newSeed()+'" class="t-body"></label>','<label class="t-body"><input type="checkbox" id="gentle"> Gentler storms</label>')+
  (this.saves.loadRun()?body('Setting out replaces the current run.','ora'):'')+row(button('start','Set out',true),back));break
  case 'pause':
- html=card('Paused',hint(g.world.region(r.boat.x,r.boat.z).en+' · '+r.seed)+resume+row(button('help','How to play'),button('chart','Chart'),button('title','Title'))+(g.port?button('retire','Sell the boat and end this run'):''));break
+ html=card('Paused',hint(g.world.region(r.boat.x,r.boat.z).en+' · '+r.seed)+resume+row(button('help','How to play'),button('settings','Settings'),button('chart','Chart'),button('title','Title'))+(g.port?button('retire','Sell the boat and end this run'):''));break
  case 'spot':{
  const c=r.camp!,s=g.spot
  html=card(c.pitched?'Camp · '+s.ground:'Look at this spot',row(title(s.above.toFixed(2)+' m above high water',s.dry?'mintc':'red'),hint(s.dry?'Dry':'Flood risk'))+
@@ -99,14 +101,19 @@ export class Screens{
  html=card('Kuakata · '+(r.boats?'Boat sold':'Washed ashore'),'<div class="t-big must">'+money(record.score)+'</div><canvas id="route" width="252" height="96" class="px"></canvas>'+
  body(record.days+' days · '+record.kg+' kg · '+record.km+' km · '+record.storms+' storms')+
  hint(record.seed+' · '+(rank?'Place '+rank:'Run ended')+' · tanziro.com')+
- row(button('new','New run',true),button('export','Export'),button('history','Past runs')))
+ row(button('new','New run',true),button('png','Save card'),button('export','Export'),button('history','Past runs')))
  break}
  case 'history':{
  const rows=this.saves.runs()
  html=card('Past runs',(rows.length?rows.map((q,i)=>row(title(money(q.score)),hint(esc(q.seed)+' · '+esc(q.season)+(q.gentle?' · gentle':'')),button('again'+i,'Sail again'))).join(''):hint('Your first finished run will appear here.'))+
  row(button('export','Export'),button('import','Import'),button('title','Title'))+'<input type="file" hidden id="load" accept="text/plain">'+hint('Safari can clear saves after seven days of browser use without a visit. Import adds past runs only.')+body(this.info));break}
  case 'help':html=card('Your first catch',guide.map(t=>body(t)).join('')+hint('Shift · cruise    C · pour can    M · chart    Esc · pause')+back);break
- case 'about':html=card('About Kuakata',body(about)+hint(GAME.credit)+back);break
+ case 'settings':html=card('Settings',row(...Object.entries(labels).map(([k,v])=>button('option-'+k,v+' · '+(options[k as keyof typeof labels]?'On':'Off'))))+row(button('controls','Change keys'),back));break
+ case 'controls':html=card(bindTo.current?'Press a new key':'Change keys',row(...Object.entries(commands).map(([k,v])=>button('bind-'+k,v+' · '+keyName(k),bindTo.current===k)))+row(button('reset','Reset keys'),button('settings','Settings')));break
+ case 'about':html=card('Kuakata · credits',body(about)+hint('Home waters use geoBoundaries gbOpen Bangladesh ADM4. Bangladesh Bureau of Statistics and OCHA ROAP. The outline was joined, converted to a distance field and the Alipur canal drawn in. Runfola et al. (2020), PLoS ONE 15(4), e0231866.')+
+ '<a class="t-body skyc" href="https://creativecommons.org/licenses/by/3.0/igo/" target="_blank" rel="noopener">Creative Commons Attribution 3.0 IGO</a>'+
+ hint('Jersey 10 and 15 by Sarah Cadigan-Fried. Anek Bangla by Ek Type. SIL Open Font License.')+hint('Pixelarticons by Gerrit Halfmann and Three.js · MIT. Other icons, models, map, rules and interface by tanziro.com.')+hint('Original music and synthesized sound effects · CC0.')+
+ body('Weather signals, closed seasons and prices follow real ones, made simpler. This is a game: never use it to plan a trip to sea.')+back);break
  case 'chart':html=card('Chart · north up','<canvas id="chart" class="px" width="384" height="208"></canvas>'+hint('Tap to mark · ring shows diesel return range')+row(button('closer','+'),button('farther','−'),button('center','Boat'),button('home','Home waters'),back)+row('<input class="t-body" id="note" placeholder="Name this mark" maxlength="28">',button('mark','Save mark',true),button('clear','Clear course'))+r.notes.map((p,i)=>row(button('go-'+i,esc(p.text)),button('del-'+i,'Remove'))).join(''));break
  case 'jobs':{
  const j=r.trip
@@ -175,6 +182,14 @@ export class Screens{
  }
  click(id:string){
  const g=this.game,r=g.run,b=r.boat
+ if(id==='png'){saveCard(r);return}
+ if(id.startsWith('bind-')){bindTo.current=id.slice(5);this.show('controls');return}
+ bindTo.current=''
+ if(id==='reset'){options.keys={};this.saves.saveSettings(options);this.show('controls');return}
+ if(id.startsWith('option-')){
+ const k=id.slice(7) as keyof typeof labels
+ options[k]=!options[k];applySettings();this.saves.saveSettings(options);this.show('settings');return
+ }
  if(id.startsWith('take-')){r.place=g.landing!.id;accept(g,this.board[+id.slice(5)]);return}
  if(id==='drop'){act.done(r,false);r.job.towing=false;this.save();this.show('');return}
  if(id.startsWith('buy-')||id==='repair'){
@@ -247,6 +262,7 @@ export class Screens{
  press(code:string){
  const g=this.game,r=g.run
  if(this.page){
+ if(code==='Rebound'){this.saves.saveSettings(options);this.show('controls');return}
  if(code==='Escape'&&this.page!=='sort')this.click(this.page==='pause'?'resume':this.page==='bid'||this.page==='receipt'?'port':'back')
  if(code==='KeyM'&&this.page==='chart')this.click('back')
  if(code==='KeyE'&&this.page==='sort')g.stow()
@@ -262,6 +278,7 @@ export class Screens{
  if(code==='KeyX'){r.weather.drogue=!r.weather.drogue;g.say(r.weather.drogue?'Sea anchor out':'Sea anchor in')}
  if(code==='KeyM')this.show('chart')
  if(code==='KeyC'&&act.can(r)){g.say('Can poured');this.save()}
+ if(code==='KeyE'&&r.net?.phase==='haul'&&options.tap){this.tapping=!this.tapping;return}
  if(code==='KeyE'&&!r.rig.sail&&!r.rig.foul)g.begin()
  if(!r.net||r.net.phase==='shoot'){
  if(code==='ShiftLeft'){g.cruise=!g.cruise;r.move.fast=false}
@@ -297,13 +314,15 @@ export class Screens{
  if(tools.dataset.view!==gearUI){tools.innerHTML=gearUI;tools.dataset.view=gearUI}
  const focus=r.camp?(r.camp.pitched?'At camp · E for camp':g.spot.ground+' · '+g.spot.above+' m above high water'):rig.horn?'Vessel crossing · slow':rig.drying>0?'Drying · '+Math.ceil(rig.drying)+' min':rig.sail?'Sail · trim '+Math.round(rig.trim*180/Math.PI)+'° · wind to '+Math.round((wind.to*180/Math.PI+450)%360)+'°':g.dead?'Rescue by '+sky.clock(rig.rescue)+' · hold Space':rig.lamp?'Gathering · '+Math.min(70,Math.round(rig.lit))+' / 70 min · moon '+pct(sky.moon(t)):g.pickup?ADRIFT[g.pickup.kind].t:n?n.phase==='shoot'?'Cross the shoal · '+pct(n.cover):n.phase==='soak'?'Soaking · '+Math.floor(n.soak)+' min · hold Space to wait':(falling(n)?'Pull':'Rest')+' · '+pct(n.pulled)+' · strain '+bar(n.strain,C.orange):this.mark?arrow+'Mark · '+(gap/100).toFixed(1)+' km':r.trip?arrow+instruction(g):g.closed?'Sea closed to fishing':g.port?g.port.en+' · sell and load':target?arrow+(r.hold.length?'Alipur':'Shoal')+' · '+(gap/100).toFixed(1)+' km':'Look for birds'
  el('hint').innerHTML='<div class="row g8 p-ink t-title">'+(this.failed?'Cannot save':g.message||focus)+'</div>'
- el('keys').innerHTML=keys(n?[['E',g.prompt],['Space','Wait']]:[['W S','Ahead / back'],['A D','Steer'],['Shift','Cruise'],['M','Chart']])
+ el('keys').innerHTML=r.sets>=3&&!n?'':keys(n?[[keyName('KeyE'),g.prompt],[keyName('Space'),'Wait']]:[[keyName('KeyW')+' '+keyName('KeyS'),'Ahead / back'],[keyName('KeyA')+' '+keyName('KeyD'),'Steer'],[keyName('ShiftLeft'),'Cruise'],[keyName('KeyM'),'Chart']])
  const action=el('action')
- if(action.textContent!==(g.prompt?'E · '+g.prompt:''))action.innerHTML=g.prompt?'<button data-key="KeyE" class="btn p-mustard">E · '+g.prompt+'</button>':''
+ const label=g.prompt?keyName('KeyE')+' · '+(this.tapping?'Release':g.prompt):''
+ if(!label)action.replaceChildren()
+ else if(!action.firstChild)action.innerHTML='<button data-key="KeyE" class="btn p-mustard">'+label+'</button>'
+ else if(action.textContent!==label)action.firstChild.textContent=label
  drawMap(world,el('map') as HTMLCanvasElement,b.x,b.z)
  ;(el('hud').querySelector('[data-name=You]') as SVGElement).style.transform='rotate('+(Math.PI-b.ry)+'rad)'
  }
 }
 const jobName:Record<string,string>={order:'Fish order',ice:'Ice for the fleet',visitors:'Visitors',shutki:'Drying racks',supplies:'Supplies',nightcatch:'Night catch',medicine:'Medicine',lostnet:'Lost net',tow:'Tow a boat',deep:'Far ground'}
 const benefit:Record<string,string>={net:'cross more fish',lamp:'gather a wider shoal',engine:'more speed, less flooding',hull:'reduce wave damage',hold:'keep ice longer',radio:'hear warnings earlier',camp:'rest better at camp'}
-

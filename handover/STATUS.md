@@ -27,3 +27,7 @@ Ported camp outcomes, shore walking, high-water contour, fire, tarp, meal, repai
 ## 6 · Find work, plot a course and upgrade the shampan
 
 Ported the job generator, 10 shapes, 7 twists, deadlines, catch premiums, Boatyard and a zoomable chart with course marks, exploration and notes. Work is offered at Kuakata beach and ports. Ice cargo payout is reduced for delays. Small ports and char landings use proximity rather than docking geometry. Timed visitor walks advance the clock. Build and play passed with no console errors. Next is sound, mobile, settings, offline and credits.
+
+## 7 · Add sound, phone layouts, offline caching and share cards
+
+Added four original instrumental themes and synthesized CC0 sound sources, sound and accessibility settings, touch and gamepad support, local high scores, PNG export, credits, detail levels and a subfolder-scoped offline cache. Suno's Create page reported zero credits for the month. No purchase made. The music uses original plucked and flute arrangements in Web Audio instead of Suno recordings. Build and play passed with no console errors. Next is the full test milestone.
