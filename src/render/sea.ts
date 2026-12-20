@@ -19,7 +19,7 @@ export class Sea{
  hemi=new T.HemisphereLight()
  water=waterMaterial()
  terrain=terrainMaterial()
- boat=new T.Group()
+ boat=new T.Group();walker=new T.Group();captain=new T.Object3D()
  wake=new T.Mesh(new T.PlaneGeometry(11,23).rotateX(-Math.PI/2),WAKE)
  worker=new Worker(new URL('./tiles.worker.ts',import.meta.url),{type:'module'})
  chunks=new Map<string,Chunk>()
@@ -70,6 +70,7 @@ export class Sea{
  p.scale.setScalar(1.12);ship.getObjectByName(p===master?'seat':'mid')!.add(p)
  }
  mate.rotation.y=Math.PI
+ this.captain=master;this.walker.add(master.clone());this.scene.add(this.walker)
  this.boat.add(ship);this.boat.scale.setScalar(1.35)
  await Promise.all(['gull','dingi','foam','float','cork'].map(k=>this.batch(k)))
  }
@@ -150,9 +151,10 @@ export class Sea{
  this.time+=dt;U.uTime.value=this.time
  const tide=U.uTide.value=s.tide(t),e=w.edge(x,z,tide)
  const follow=1-Math.exp(-dt*4)
- this.view+=((game.run.weather.danger?50:game.warning?92:game.run.net?.phase==='haul'?34:game.run.net?66:m.v>10?92:e<46?50:56)-this.view)*follow
+ const camp=game.run.camp
+ this.view+=((camp?camp.pitched?37:46:game.run.weather.danger?50:game.warning?92:game.run.net?.phase==='haul'?34:game.run.net?66:m.v>10?92:e<46?50:56)-this.view)*follow
  const lean=Math.max(0,19-e*.48)
- const px=x+lean*(w.edge(x+14,z,tide)-w.edge(x-14,z,tide))/28,pz=z+lean*(w.edge(x,z+14,tide)-w.edge(x,z-14,tide))/28
+ const px=camp?.x??x+lean*(w.edge(x+14,z,tide)-w.edge(x-14,z,tide))/28,pz=camp?.z??z+lean*(w.edge(x,z+14,tide)-w.edge(x,z-14,tide))/28
  if(!isFinite(this.cx)||Math.hypot(x-this.cx,z-this.cz)>80){this.cx=px;this.cz=pz}
  this.cx+=(px-this.cx)*follow;this.cz+=(pz-this.cz)*follow
  if(this.tick++%12===0)this.tiles(this.cx,this.cz)
@@ -188,6 +190,22 @@ export class Sea{
  this.put('foam',X,Z,this.height(X,Z)+.18,a,.6)
  if(s.sign==='birds')this.put('gull',X,Z,4+i%4+Math.sin(a),-a,1.7)
  }}
+ this.walker.visible=!!camp;this.captain.visible=!camp
+ U.uFire.value.w=0;U.uHigh.value=-1000
+ if(camp){
+ const H=camp.x,J=camp.z,y=1.2*step(1.6,14,-w.edge(H,J,tide))+.5*step(16,40,-w.edge(H,J,tide))
+ this.walker.position.set(H-ox,y,J-oz);this.walker.rotation.y=camp.ry
+ const left=this.walker.getObjectByName('leg_l'),right=this.walker.getObjectByName('leg_r')
+ if(left&&right){left.rotation.x=Math.sin(camp.walk*4)*.48;right.rotation.x=-left.rotation.x}
+ const turn=s.tideNext(t)
+ U.uHigh.value=(turn.rising?turn:s.tideNext(turn.at+10)).height*8/.55
+ if(camp.tarp)this.put('tarp_tent',H-3,J-1,y,1.3)
+ if(camp.fire){this.put('campfire',H+2,J+1,y,0);U.uFire.value.set(H+2-ox,J+1-oz,9,1)}
+ if(w.ground(H,J)==='sand'){
+ this.put('red_crabs',H+5,J-4,y,.4)
+ if(s.seasonOf(s.dayOf(t))==='winter')this.put('olive_turtle',H-6,J-3,y,-.8)
+ }
+ }
  const rig=game.run.rig
  this.boat.getObjectByName('sail')!.visible=rig.sail;this.boat.getObjectByName('lamp_pole')!.visible=rig.lamp
  if(rig.sail)this.boat.getObjectByName('sail')!.rotation.y=rig.trim

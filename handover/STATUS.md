@@ -19,3 +19,7 @@ Storm light, warning strip and cues, rain, breakers, waves, bailing, drogue, flo
 ## 4 · Sail home, signal for rescue and fish under a lamp
 
 Added rescue, wind, sail and trim, engine drying, rowing, trading and drift encounters, traffic, lamp, dip, cast and stake nets and line. Resumed the previous build and sailed without console errors. Traffic uses procedural lanes, the first trade menu offers fish swaps and fleet reports. Stationary drift gear remains scenery pending collision balancing. Next is walking and camping.
+
+## 5 · Walk ashore, make camp and read the morning report
+
+Ported camp outcomes, shore walking, high-water contour, fire, tarp, meal, repairs, mooring, wildlife and morning report. Boarding again retrieves a slipped boat automatically. A spot opens on E rather than a hold. Build and resume sailing passed with a clean console. Next is the work generator, boatyard and chart.

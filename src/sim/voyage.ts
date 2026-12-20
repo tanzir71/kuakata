@@ -1,3 +1,5 @@
+import {land,walk,sleep,prepare} from './walking'
+import {survey} from '../rules/camp'
 import {adrift,ADRIFT,rescueIn} from '../rules/adrift'
 import {sailSpeed,rig,traffic,encounters,dead} from './offshore'
 import {SAIL,NEEDS} from '../rules/tuning'
@@ -51,7 +53,22 @@ export class Voyage{
  get cap(){return GEAR.hold.steps[this.run.gear.hold].kg}
  get depth(){const {boat:b,t}=this.run;return this.world.depth(b.x,b.z,this.sky.tide(t))}
  get closed(){return this.sky.bans(this.sky.dayOf(this.run.t)).sea}
+ get ashore(){const r=this.run;return !r.net&&this.world.edge(r.boat.x,r.boat.z,this.sky.tide(r.t))<26}
+ get spot(){const r=this.run,c=r.camp!;return survey(this.world,this.sky,c.x,c.z,r.t)}
+ camp(action:string){
+ const r=this.run
+ if(action==='land'){
+ this.anchor();r.rig.lamp=false;r.rig.sail=false;r.weather.drogue=false
+ r.camp=land(this.world,r.boat)
+ if(!r.camp){this.say('Move closer to land');return}
+ this.say('Walk inland · E to look at a spot');this.open('')
+ }else if(action==='return'){r.camp=null;this.open('')}
+ else if(action==='sleep'){sleep(this.world,this.sky,r);this.open('morning')}
+ else{prepare(r,this.spot,action);this.open('spot')}
+ this.save()
+ }
  get prompt(){
+ if(this.run.camp)return 'Look here'
  const {net:n,boat:b}=this.run
  if(n)return n.phase==='shoot'?'Let go':n.phase==='soak'?'Haul':falling(n)?'Pull':'Rest'
  if(this.port)return 'At the arot'
@@ -63,6 +80,7 @@ export class Voyage{
  return ''
  }
  begin(){
+ if(this.run.camp){this.open('spot');return}
  const r=this.run,b=r.boat,n=r.net
  if(n){
  if(n.phase==='shoot'){n.phase='soak';this.anchor();this.save()}
@@ -157,6 +175,7 @@ export class Voyage{
  const r=this.run,b=r.boat,m=r.move,n=r.net
  this.clock+=dt
  if(this.clock>=this.until)this.message=''
+ if(r.camp){act.pass(r,dt);walk(this.world,r.camp,dt,i.axis,i.turn);return}
  if(r.sort){
  if(r.sort.turtle){
  this.free=i.action?this.free+dt:0

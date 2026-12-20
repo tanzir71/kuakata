@@ -14,7 +14,7 @@ export const MOOD = {
   night: { sky: '#5b7788', ground: '#223036', sun: '#a9c4d8', sunI: 1.15, hemiI: 1.2, dir: [.5, 1, .35], fog: '#101d24', tint: [.62, .78, .9], night: 1 },
   storm: { sky: '#8fa3aa', ground: '#4a585c', sun: '#d7e0e2', sunI: 1.9, hemiI: 1.25, dir: [-.75, .7, -.35], fog: '#6f8389', tint: [.86, .95, .98], night: .25 },
 };
-export const U = {uTide:{value:0},uPhase:{value:new THREE.Vector4()},uShift:{value:new THREE.Vector2()}, uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(400, 900) }, uFogC: { value: C('#cfdcd8') }, uFogA: { value: 1 }, uSL: { value: new THREE.Vector4(0, 0, 0, 0) }, uSLr: { value: 6 }, uSLc: { value: new THREE.Vector3(3.2, 3.2, 3.2) }, uFire: { value: new THREE.Vector4(0, 0, 1, 0) }, uDark: { value: 1 }, uGlow: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uSurf: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
+export const U = {uHigh:{value:-1000},uTide:{value:0},uPhase:{value:new THREE.Vector4()},uShift:{value:new THREE.Vector2()}, uTime: { value: 0 }, uFocus: { value: new THREE.Vector3() }, uFog: { value: new THREE.Vector2(400, 900) }, uFogC: { value: C('#cfdcd8') }, uFogA: { value: 1 }, uSL: { value: new THREE.Vector4(0, 0, 0, 0) }, uSLr: { value: 6 }, uSLc: { value: new THREE.Vector3(3.2, 3.2, 3.2) }, uFire: { value: new THREE.Vector4(0, 0, 1, 0) }, uDark: { value: 1 }, uGlow: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uSurf: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
 const FOG_GLSL = `uniform vec3 uFocus; uniform vec2 uFog; uniform vec3 uFogC; uniform float uFogA; uniform vec4 uSL; uniform float uSLr; uniform vec3 uSLc; uniform vec4 uFire; uniform float uDark; uniform vec3 uTint; varying vec3 vW;
 float fh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float fn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); }
@@ -82,8 +82,8 @@ const m=grade(new THREE.MeshLambertMaterial({flatShading:true}))
 const compile=m.onBeforeCompile.bind(m)
 m.onBeforeCompile=(shader,r)=>{
  compile(shader,r)
- shader.vertexShader='attribute vec4 field; uniform float uTide; varying vec3 vGround;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
- float s=min(field.x,field.y+24.*uTide);s+=8.*uTide*(1.-smoothstep(60.,120.,abs(s)));
+ shader.vertexShader='attribute vec4 field; uniform float uTide,uHigh; varying float vHigh; varying vec3 vGround;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ vHigh=field.x+uHigh; float s=min(field.x,field.y+24.*uTide);s+=8.*uTide*(1.-smoothstep(60.,120.,abs(s)));
  vec3 transformed=position;
  transformed.y=s > -1.6 ? -min(6.,.10+(s+1.6)*.10):.02+1.17*smoothstep(1.6,14.,-s)+.5*smoothstep(16.,40.,-s);
  vec3 dry=${rgb('#d5cab0')};
@@ -91,7 +91,7 @@ m.onBeforeCompile=(shader,r)=>{
  ${['#d5cab0','#d5cab0',BIOME[3],BIOME[4],'#a3ad86',BIOME[8],BIOME[2],BIOME[1]].map((c,i)=>'if(abs(field.w-'+i+'.)<.5)tone='+rgb(c)+';').join('')}
  vGround=mix(mix(${rgb('#9d8f73')},dry,smoothstep(3.,8.,-s)),tone,smoothstep(9.,15.,-s));
  `)
- shader.fragmentShader='varying vec3 vGround;\n'+shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vGround;')
+ shader.fragmentShader='varying float vHigh; varying vec3 vGround;\n'+shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=mix(vGround,vec3(.95,.94,.88),1.-smoothstep(.12,.35,abs(vHigh)));')
 }
 return m
 }

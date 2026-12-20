@@ -14,7 +14,7 @@ export const newRun = ({ seed, season, gentle = false, who = 'majhi', place = 'k
   seed, season, gentle, who, t: START.minute, boats: START.boats, money: START.money, dadon: START.dadon, earned: 0,
   boat: { x, z, ry: 2.4, diesel: START.diesel, cans: 1, hull: START.hull, water: 0, engine: 'ok' },      // engine: ok, flooded, broken
   strength: START.strength, ice: START.ice, wood: 0, hold: [] as Lot[], gear: { net: 0, lamp: 0, engine: 0, hull: 0, hold: 0, radio: 0, camp: 0 },
-  trip: null as Trip|null, stage: 0, trips: 0, again: 0, place, recent: { types: [] as string[], places: [] as string[] }, fished: {} as Used, sold: {} as Sold, taken: [] as string[], notes: [] as (Point & {text:string})[], camp: null, stakes: [],
+  trip: null as Trip|null, stage: 0, trips: 0, again: 0, place, recent: { types: [] as string[], places: [] as string[] }, fished: {} as Used, sold: {} as Sold, taken: [] as string[], notes: [] as (Point & {text:string})[], camp: null as import("./camp").Camp|null, stakes: [],
   safe: null,                                                                                            // the last quiet spot. Resume here if saved in a storm
   stats: { days: 0, kg: 0, nights: 0, storms: 0, people: 0, released: 0, km: 0, boatsLost: 0, best: null as null|{k:string,kg:number,tk:number} }, over: null as null|{t:number,at:string,bn:string},
 });

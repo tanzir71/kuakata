@@ -63,6 +63,18 @@ export class Screens{
  (this.saves.loadRun()?body('Setting out replaces the current run.','ora'):'')+row(button('start','Set out',true),back));break
  case 'pause':
  html=card('Paused',hint(g.world.region(r.boat.x,r.boat.z).en+' · '+r.seed)+resume+row(button('help','How to play'),button('chart','Chart'),button('title','Title'))+(g.port?button('retire','Sell the boat and end this run'):''));break
+ case 'spot':{
+ const c=r.camp!,s=g.spot
+ html=card(c.pitched?'Camp · '+s.ground:'Look at this spot',row(title(s.above.toFixed(2)+' m above high water',s.dry?'mintc':'red'),hint(s.dry?'Dry':'Flood risk'))+
+ line('Shelter '+pct(s.cover),s.wood)+hint(r.wood+' kg wood · hull '+pct(r.boat.hull)+' · strength '+pct(r.strength))+
+ (!c.pitched?row(button('camp-pitch','Pitch here',true),button('resume','Keep walking')):row(
+ button('camp-tie','Tie · '+c.moored),button('camp-tarp','Tarpaulin',false,c.tarp),button('camp-wood','Gather wood',false,c.found),
+ button('camp-fire','Fire · 8 kg',false,c.fire||r.wood<8),button('camp-cook','Cook a meal',false,!c.fire||c.cooked||!r.meals&&!r.hold.some(q=>q.kg>=1)),
+ button('camp-planks','Patch hull · 4 kg',false,!c.fire||c.fixed||r.wood<4||r.boat.hull>=1),
+ button('camp-mend','Mend net',false,!c.fire||!r.rig.mesh),button('camp-sleep','Sleep till dawn',true)))+
+ row(button('camp-return','Back aboard'),c.pitched?button('resume','Sit by camp'):''))
+ break}
+ case 'morning':html=card('Morning · '+g.sky.clock(r.t),r.camp!.morning.map(t=>body(t)).join('')+button('camp-return','Return to the boat',true));break
  case 'adrift':{
  const a=r.rig
  html=card('Adrift',title(r.boat.engine==='flooded'?'Engine flooded':'Tank empty')+hint('Wind '+g.sky.wind(r.t).kmh+' km/h · sail across or downwind')+
@@ -139,6 +151,7 @@ export class Screens{
  }
  click(id:string){
  const g=this.game,r=g.run,b=r.boat
+ if(id.startsWith('camp-')){g.camp(id.slice(5));return}
  if(id.startsWith('gear-')){g.gear(id.slice(5));return}
  if(id.startsWith('trade-')){g.trade(id.slice(6));return}
  if(id==='dry'){r.rig.drying=SAIL.dry;r.strength=Math.max(0,r.strength-.1);g.anchor();g.say('Drying · hold Space to wait');id='resume'}
@@ -195,8 +208,9 @@ export class Screens{
  return
  }
  if(code==='Escape'){this.save();this.show('pause')}
- if(code==='KeyG')this.show('tools')
- if(code==='KeyL')g.toggleLamp()
+ if(code==='KeyH'&&g.ashore&&!r.camp)g.camp('land')
+ if(code==='KeyG'&&!r.camp)this.show('tools')
+ if(code==='KeyL'&&!r.camp)g.toggleLamp()
  if(code==='KeyF'&&g.dead&&!r.rig.torn){r.rig.sail=!r.rig.sail;g.anchor(false)}
  if(code==='KeyX'){r.weather.drogue=!r.weather.drogue;g.say(r.weather.drogue?'Sea anchor out':'Sea anchor in')}
  if(code==='KeyM')this.show('chart')
@@ -232,9 +246,9 @@ export class Screens{
  if(!details)weather.replaceChildren()
  else{const text=weather.querySelector('span')!;text.textContent=warn+(h.drogue?' · holding bow':'');text.classList.toggle('red',danger&&h.until<3)}
  const rig=r.rig
- const tools=el('gear'),gearUI=(g.dead?'<button class="btn p-paper" data-act="adrift">Adrift</button><button class="btn p-paper" data-key="KeyR">Row</button>'+(rig.sail?'<button class="btn p-paper" data-key="KeyQ">−</button><button class="btn p-paper" data-key="KeyE">+</button>':''):'')+(g.night?'<button class="btn p-paper" data-key="KeyL">Lamp</button>':'')+(!n?button('tools','Gear'):'')
+ const tools=el('gear'),gearUI=r.camp?button('camp-return','Aboard'):(g.ashore?button('camp-land','Ashore'):'')+(g.dead?'<button class="btn p-paper" data-act="adrift">Adrift</button><button class="btn p-paper" data-key="KeyR">Row</button>'+(rig.sail?'<button class="btn p-paper" data-key="KeyQ">−</button><button class="btn p-paper" data-key="KeyE">+</button>':''):'')+(g.night?'<button class="btn p-paper" data-key="KeyL">Lamp</button>':'')+(!n?button('tools','Gear'):'')
  if(tools.dataset.view!==gearUI){tools.innerHTML=gearUI;tools.dataset.view=gearUI}
- const focus=rig.horn?'Vessel crossing · slow':rig.drying>0?'Drying · '+Math.ceil(rig.drying)+' min':rig.sail?'Sail · trim '+Math.round(rig.trim*180/Math.PI)+'° · wind to '+Math.round((wind.to*180/Math.PI+450)%360)+'°':g.dead?'Rescue by '+sky.clock(rig.rescue)+' · hold Space':rig.lamp?'Gathering · '+Math.min(70,Math.round(rig.lit))+' / 70 min · moon '+pct(sky.moon(t)):g.pickup?ADRIFT[g.pickup.kind].t:n?n.phase==='shoot'?'Cross the shoal · '+pct(n.cover):n.phase==='soak'?'Soaking · '+Math.floor(n.soak)+' min · hold Space to wait':(falling(n)?'Pull':'Rest')+' · '+pct(n.pulled)+' · strain '+bar(n.strain,C.orange):g.closed?'Sea closed to fishing':g.port?g.port.en+' · sell and load':target?arrow+(r.hold.length?'Alipur':'Shoal')+' · '+(gap/100).toFixed(1)+' km':'Look for birds'
+ const focus=r.camp?(r.camp.pitched?'At camp · E for camp':g.spot.ground+' · '+g.spot.above+' m above high water'):rig.horn?'Vessel crossing · slow':rig.drying>0?'Drying · '+Math.ceil(rig.drying)+' min':rig.sail?'Sail · trim '+Math.round(rig.trim*180/Math.PI)+'° · wind to '+Math.round((wind.to*180/Math.PI+450)%360)+'°':g.dead?'Rescue by '+sky.clock(rig.rescue)+' · hold Space':rig.lamp?'Gathering · '+Math.min(70,Math.round(rig.lit))+' / 70 min · moon '+pct(sky.moon(t)):g.pickup?ADRIFT[g.pickup.kind].t:n?n.phase==='shoot'?'Cross the shoal · '+pct(n.cover):n.phase==='soak'?'Soaking · '+Math.floor(n.soak)+' min · hold Space to wait':(falling(n)?'Pull':'Rest')+' · '+pct(n.pulled)+' · strain '+bar(n.strain,C.orange):g.closed?'Sea closed to fishing':g.port?g.port.en+' · sell and load':target?arrow+(r.hold.length?'Alipur':'Shoal')+' · '+(gap/100).toFixed(1)+' km':'Look for birds'
  el('hint').innerHTML='<div class="row g8 p-ink t-title">'+(this.failed?'Cannot save':g.message||focus)+'</div>'
  el('keys').innerHTML=keys(n?[['E',g.prompt],['Space','Wait']]:[['W S','Ahead / back'],['A D','Steer'],['Shift','Cruise'],['M','Chart']])
  const action=el('action')

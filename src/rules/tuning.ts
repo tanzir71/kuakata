@@ -49,4 +49,4 @@ export const NET={gap:1.9,pullS:15,period:4,strain:.34,release:.24}
 export const ROUGH={interval:7,jitter:3,bail:.08,hand:.04,slam:.02,quarter:.06,beam:.14,surfPeriod:38,breakS:4,launch:.8,ignore:.25,flood:.1}
 export const SAIL={reach:6,run:4,trim:15,noGo:60,tear:45,dry:40,drift:.02,lampWait:70,stakeWait:745}
 export const TRAFFIC={radius:175,lane:245,spacing:310,speed:5,crash:.20,scrape:.03,clearance:52}
-
+export const WALK={speed:3.8,radius:26,turn:2.9,mend:20,repair:.2,wood:8}
