@@ -46,3 +46,5 @@ export const SAVE = { key: 'kuakata', everyS: 20, keepRuns: 50, version: 1 };
 export const MOTION={reverse:3,turn:[25,65,30],straight:1.5,clear:120,slip:2.2,loadedSlip:1.6,thrust:1.8,coast:4,draught:.5,fullDraught:.8,ground:.01}
 export type Season=keyof typeof YEAR.start
 export const NET={gap:1.9,pullS:15,period:4,strain:.34,release:.24}
+export const ROUGH={interval:7,jitter:3,bail:.08,hand:.04,slam:.02,quarter:.06,beam:.14,surfPeriod:38,breakS:4,launch:.8,ignore:.25,flood:.1}
+

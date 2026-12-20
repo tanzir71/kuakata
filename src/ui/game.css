@@ -41,3 +41,7 @@ input,select{color:var(--ink);background:var(--paper);border:none;padding:4px}
 #hint{top:92px}
 #hint>div{padding:0 7px}
 @media(max-width:950px),(pointer:coarse){#action{bottom:94px;right:20px;left:auto;transform:none}#hint{top:72px}#pad{bottom:40px}.intro{gap:7px}.intro .must{display:none}.start{gap:3px;padding:4px}}
+#weather{position:absolute;top:142px;left:50%;transform:translateX(-50%)}
+#route{width:min(70vw,504px)}
+@media(max-height:530px){#weather{top:116px}.intro .start{display:grid;grid-template-columns:1fr 1fr}.intro{padding-bottom:10px}}
+

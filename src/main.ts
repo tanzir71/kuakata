@@ -13,7 +13,8 @@ async function boot(){
  const home:Home={...meta,data:new Int16Array(bin)}
 
  const saves=storage(),saved=saves.loadRun()
- let r=saved||startRun('ilish-4821','winter'),game=new Voyage(r,home,!saved),sea=new Sea(game.world,home,game.sky)
+ const resumed=saved?.weather?.danger&&saved.quiet?JSON.parse(saved.quiet) as State:saved
+ let r=resumed?Object.assign(startRun(resumed.seed,resumed.season),resumed):startRun('ilish-4821','winter'),game=new Voyage(r,home,!saved),sea=new Sea(game.world,home,game.sky)
  await sea.init(r.boat.x,r.boat.z,r.who)
  const ui=new Screens(game,saves)
  ui.launch=next=>{
@@ -26,16 +27,16 @@ async function boot(){
  el('loading').remove()
  ui.show('title')
  const timer=new THREE.Timer();timer.connect(document)
- const step=1/60,prev={...r.boat},view={...r.boat},input={axis:0,turn:0,action:false,wait:false}
+ const step=1/60,prev={...r.boat},view={...r.boat},input={axis:0,turn:0,action:false,wait:false,bail:false}
  let accum=0,redraw=0
  function frame(ms:number){
  timer.update(ms)
  const dt=Math.min(.25,timer.getDelta()),b=r.boat
  accum+=dt
- input.axis=key('W')-key('S');input.turn=steer||key('D')-key('A');input.action=!!key('E');input.wait=down.has('Space')
+ input.axis=key('W')-key('S');input.turn=steer||key('D')-key('A');input.action=!!key('E');input.wait=down.has('Space');input.bail=!!key('B')
  while(accum>=step){
  Object.assign(prev,b)
- if(!ui.paused)game.step(step,input)
+ if(!ui.paused){game.step(step,input)}
  accum-=step
  }
  const alpha=accum/step

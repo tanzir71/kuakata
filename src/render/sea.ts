@@ -11,6 +11,7 @@ const loader=new GLTFLoader()
 type Chunk=Tile & {mesh:T.Mesh,ground:T.Mesh}
 const dummy=new T.Object3D(),color=new T.Color(),vec=new T.Vector3()
 export class Sea{
+ rain=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xd4dcda,transparent:true,opacity:.4,depthWrite:false}))
  renderer=new T.WebGLRenderer({canvas:document.querySelector('#sea')!,antialias:true})
  scene=new T.Scene()
  cam=new T.OrthographicCamera(-1,1,1,-1,1,900)
@@ -33,7 +34,13 @@ export class Sea{
  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
  l.castShadow=true;Object.assign(l.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:420})
  l.shadow.mapSize.setScalar(innerWidth<900?1024:2048);l.shadow.bias=-.0006;l.shadow.normalBias=.25
- scene.add(l,l.target,this.hemi,this.boat,this.wake);this.wake.renderOrder=3
+ const drops=new Float32Array(1300*6)
+ for(let j=0;j<1300;j++){
+ const X=(j*71.3)%190-95,Y=(j*19.47)%48,Z=(j*117.71)%190-95
+ drops.set([X,Y,Z,X+.5,Y+2.3,Z+.3],j*6)
+ }
+ this.rain.geometry.setAttribute('position',new T.BufferAttribute(drops,3));this.rain.renderOrder=7
+ scene.add(this.rain,l,l.target,this.hemi,this.boat,this.wake);this.wake.renderOrder=3
  this.worker.onmessage=e=>this.add(e.data)
  this.worker.postMessage({seed:world.seed,home})
  this.resize()
@@ -143,7 +150,7 @@ export class Sea{
  this.time+=dt;U.uTime.value=this.time
  const tide=U.uTide.value=s.tide(t),e=w.edge(x,z,tide)
  const follow=1-Math.exp(-dt*4)
- this.view+=((game.run.net?.phase==='haul'?34:game.run.net?66:m.v>10?92:e<46?50:56)-this.view)*follow
+ this.view+=((game.run.weather.danger?50:game.warning?92:game.run.net?.phase==='haul'?34:game.run.net?66:m.v>10?92:e<46?50:56)-this.view)*follow
  const lean=Math.max(0,19-e*.48)
  const px=x+lean*(w.edge(x+14,z,tide)-w.edge(x-14,z,tide))/28,pz=z+lean*(w.edge(x,z+14,tide)-w.edge(x,z-14,tide))/28
  if(!isFinite(this.cx)||Math.hypot(x-this.cx,z-this.cz)>80){this.cx=px;this.cz=pz}
@@ -156,6 +163,10 @@ export class Sea{
  cam.left=-r*ar;cam.right=r*ar;cam.top=r;cam.bottom=-r;cam.position.set(cx+185,185,cz+185);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix()
  U.uFocus.value.set(x-ox,0,z-oz);U.uSurf.value=s.surf(t)
  this.atmosphere(t,x-ox,z-oz)
+ const force=s.force(t)
+ this.rain.visible=force>.05;this.rain.geometry.setDrawRange(0,Math.floor(force*1300)*2)
+ this.rain.position.set(cx,-(this.time*21%18),cz)
+ for(let j=0;j<4;j++)if(force>.1)this.put('gull',x-14+j*7,z+24-(this.time*9+j*4)%58,7,Math.PI,1.6)
  this.wave=this.water.uniforms.uAmp.value=s.waveAt(w,x,z,t)*1.3
  for(const batch of this.batches.values())batch.count=0
  for(const c of this.chunks.values()){

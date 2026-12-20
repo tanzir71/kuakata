@@ -9,7 +9,7 @@ const pack = (data:unknown,n:number) => { const body = JSON.stringify(data); ret
 function unpack(text:string) {
   try { const o = JSON.parse(text); if (hash(o.body) !== o.sum || o.v > SAVE.version) return null; let d = JSON.parse(o.body); for (let v = o.v; v < SAVE.version; v++) d = MIGRATE[v] ? MIGRATE[v](d) : d; return { n: o.n, data: d }; } catch { return null; }
 }
-const toB64 = (s:string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))); const fromB64 = (s:string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+const toB64 = (s:string) => {const buf=new TextEncoder().encode(s);let data='';for(let i=0;i<buf.length;i+=8192)data+=String.fromCharCode(...buf.subarray(i,i+8192));return btoa(data)}; const fromB64 = (s:string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
 
 /** @param {Storage} [storage] pass a fake in tests. If the browser refuses storage, play goes on and persistent is false: say so on the title screen. */
 export function makeSaves<T=Run>(storage?:Store) {
@@ -37,4 +37,3 @@ export function makeSaves<T=Run>(storage?:Store) {
   };
   return api;
 }
-

@@ -11,3 +11,7 @@ Next up are fishing, markets and local saves. Full testing waits for milestone 8
 ## 2 · Catch fish and sell at the arot
 
 Added seeded seasons, title, pause, autosave, a working drift net and haul, ice, catch sorting, three calls per lot, debt, port stores, chart range and a shoal guide. Build, set out and keyboard sailing worked without console errors. A temporary tow handles an empty tank until milestone 4. The chart is a local view until milestone 6. UI kit helpers remain the supplied JavaScript, integrated with strict TypeScript. Next comes weather and the end of a run.
+
+## 3 · Ride out weather and record past runs
+
+Storm light, warning strip and cues, rain, breakers, waves, bailing, drogue, flooded engines, hull loss, washing ashore, route card, retirement, past runs and file export/import. Checkpoint resumes from calm water. The first version uses a fixed surf lull and saves the nearest named landing after loss. PNG follows in 7. Build, resume, sailing and pause passed the console check. Next up are rescue, traffic and night gear.

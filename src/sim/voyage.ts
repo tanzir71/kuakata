@@ -1,3 +1,4 @@
+import {weather,seaStep} from './weather'
 import {act,newRun,holdKg, type Run} from '../rules/run'
 import {BOAT,FISH,GEAR,NET, type Season} from '../rules/tuning'
 import {makeFish,type Catch,type Shoal} from '../rules/fish'
@@ -6,20 +7,28 @@ import {makeSky} from '../rules/sky'
 import {cast,distance,lay,pull,falling,type Net} from './net'
 import {drive,motion} from './boat'
 export const startRun=(seed:string,season:Season,gentle=false,who='majhi')=>({
- ...newRun({seed,season,gentle,who}),move:motion(),net:null as Net|null,sort:null as Catch|null,sets:0,meals:1,stock:{} as Record<string,number>,track:[] as Point[]
+ ...newRun({seed,season,gentle,who}),weather:weather(),quiet:"",move:motion(),net:null as Net|null,sort:null as Catch|null,sets:0,meals:1,stock:{} as Record<string,number>,track:[] as Point[]
 })
 export type State=ReturnType<typeof startRun>
-export type Input={turn:number,axis:number,action:boolean,wait:boolean}
+export type Input={turn:number,axis:number,action:boolean,wait:boolean,bail:boolean}
 export class Voyage{
  world;sky;fish
  shoals:Shoal[]=[];port?:Located;near?:Located
- clock=0;cruise=false;wait=0;limit=0;free=0
+ clock=0;protectedAt=-10;cruise=false;wait=0;limit=0;free=0
  message='';until=0;save=()=>{};open=(page:string)=>{}
  constructor(public run:State,home:Home,fresh=false){
  const {seed,boat:b}=run
  this.world=makeWorld({seed,home});this.sky=makeSky(run);this.fish=makeFish(this.world,this.sky,seed)
  if(fresh){const p=this.world.known[0];b.x=p.x;b.z=p.z;b.ry=0}
  this.scan()
+ }
+ get warning(){return this.sky.forecast(this.run.t,!!this.port||this.run.gear.radio>0)}
+ checkpoint(){const r=this.run;if(!r.weather.danger&&this.clock-this.protectedAt>=10){this.protectedAt=this.clock;r.quiet=JSON.stringify({...r,quiet:''})}}
+ lose(){
+ const r=this.run,b=r.boat
+ const shore=this.world.places(b.x,b.z,4500)[0]||this.world.ports(b.x,b.z)[0]
+ act.lose(r,shore);this.anchor();r.net=null;r.weather=weather();r.quiet='';this.scan()
+ this.save();this.open(r.over?'end':'lost')
  }
  scan(){
  const {boat:b,t,fished}=this.run
@@ -89,8 +98,9 @@ export class Voyage{
  else if(!this.limit){this.limit=this.sky.tideNext(r.t).at;this.wait=0}
  if(waiting)this.wait+=dt
  const advance=this.wait>.4&&r.t<this.limit?dt*10:dt
- const before=this.sky.light(r.t)
+ const before=this.sky.light(r.t),warned=this.wait>0&&this.warning
  act.pass(r,advance)
+ if(this.wait&&!warned&&this.warning)this.limit=r.t
  if(this.wait&&before==='night'&&this.sky.light(r.t)!==before)this.limit=r.t
  if(n){
  if(n.phase==='shoot'){lay(n,b);if(n.length>=GEAR.net.steps[r.gear.net].m)this.begin()}
@@ -98,8 +108,13 @@ export class Voyage{
  else if(pull(n,dt,i.action,r.strength)){this.finish(n);return}
  }
  m.cruise=this.cruise
+ seaStep(r,this.world,this.sky,dt,i.bail)
+ this.checkpoint()
+ if(r.weather.blocked&&i.axis>0){this.anchor();this.say('Breakers · wait for the lull')}
+ if(r.weather.drogue){i.axis=0;this.cruise=false;i.turn=0}
  const power=b.diesel>0&&b.engine==='ok'?GEAR.engine.steps[r.gear.engine].v:0
- const distanceM=drive(b,m,this.world,this.sky,r.t,dt,i.turn,this.cruise?1:i.axis,holdKg(r)/this.cap,power)
+ const distanceM=drive(b,m,this.world,this.sky,r.t,dt,i.turn,this.cruise?1:i.axis,holdKg(r)/this.cap,power*(r.weather.slam>0?.5:1))
  act.move(r,distanceM,'engine',m.v>10)
+ if(b.hull<=0||b.water>=1)this.lose()
  }
 }
