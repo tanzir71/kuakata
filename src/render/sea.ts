@@ -1,0 +1,168 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {U,MOOD,propMat,heightAt,WAVES,WAKE,terrainMaterial,waterMaterial} from './look'
+import {step,type World,type Home} from '../rules/world'
+import type {Sky} from '../rules/sky'
+import type {Tile} from './tiles.worker'
+import type {Helm,Motion} from '../sim/boat'
+const loader=new GLTFLoader()
+type Chunk=Tile & {mesh:T.Mesh,ground:T.Mesh}
+const dummy=new T.Object3D(),color=new T.Color(),vec=new T.Vector3()
+export class Sea{
+ renderer=new T.WebGLRenderer({canvas:document.querySelector('#sea')!,antialias:true})
+ scene=new T.Scene()
+ cam=new T.OrthographicCamera(-1,1,1,-1,1,900)
+ light=new T.DirectionalLight()
+ hemi=new T.HemisphereLight()
+ water=waterMaterial()
+ terrain=terrainMaterial()
+ boat=new T.Group()
+ wake=new T.Mesh(new T.PlaneGeometry(11,23).rotateX(-Math.PI/2),WAKE)
+ worker=new Worker(new URL('./tiles.worker.ts',import.meta.url),{type:'module'})
+ chunks=new Map<string,Chunk>()
+ pool:Chunk[]=[]
+ pending=new Set<string>()
+ batches=new Map<string,T.InstancedMesh>()
+ files:Record<string,string>={}
+ loading=new Set<string>()
+ ox=0;oz=0;view=56;cx=NaN;cz=0;tick=0;wave=0;time=0
+ constructor(public world:World,home:Home,public sky:Sky){
+ const {scene,light:l,renderer:r}=this
+ r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+ l.castShadow=true;Object.assign(l.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:420})
+ l.shadow.mapSize.setScalar(innerWidth<900?1024:2048);l.shadow.bias=-.0006;l.shadow.normalBias=.25
+ scene.add(l,l.target,this.hemi,this.boat,this.wake);this.wake.renderOrder=3
+ this.worker.onmessage=e=>this.add(e.data)
+ this.worker.postMessage({seed:world.seed,home})
+ this.resize()
+ }
+ resize(){this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight)}
+ async model(name:string){
+ const root=(await loader.loadAsync('models/'+this.files[name])).scene.children[0]
+ root.traverse(o=>{if(o instanceof T.Mesh){o.material=propMat;o.receiveShadow=o.castShadow=true}})
+ return root
+ }
+ async init(x:number,z:number){
+ this.tiles(x,z)
+ const kit:{name:string,file:string}[]=await (await fetch('models/manifest.json')).json()
+ for(const f of kit)this.files[f.name]=f.file
+ const [ship,master,mate]=await Promise.all(['shampan','majhi','fisherman'].map(k=>this.model(k)))
+ for(const k of ['sail','lamp_pole'])ship.getObjectByName(k)!.visible=false
+ for(const p of [master,mate]){
+ for(const k of ['lower_sit','hat_mathal',...(p===mate?['hat_gamcha']:[])]){const part=p.getObjectByName(k);if(part)part.visible=false}
+ p.scale.setScalar(1.12);ship.getObjectByName(p===master?'seat':'mid')!.add(p)
+ }
+ mate.rotation.y=Math.PI
+ this.boat.add(ship);this.boat.scale.setScalar(1.35)
+ await Promise.all(['gull','dingi','foam'].map(k=>this.batch(k)))
+ }
+ async batch(k:string){
+ this.loading.add(k)
+ let g:T.BufferGeometry
+ if(k==='foam'||k==='cork'||k==='float'){
+ g=new T.IcosahedronGeometry(1,0).scale(k==="foam"?1.6:.28,k==="foam"?.045:.23,k==="foam"?.13:.28)
+ const c=new T.Color(k==='float'?'#d8703a':'#eef0ea')
+ const data=new Float32Array(g.attributes.position.count*3)
+ for(let i=0;i<data.length;i+=3)c.toArray(data,i)
+ g.setAttribute('color',new T.BufferAttribute(data,3))
+ }else{
+ const o=await this.model(k),gs:T.BufferGeometry[]=[]
+ o.updateMatrixWorld(true);o.traverseVisible(m=>{if(m instanceof T.Mesh){
+ const geom=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
+ geom.applyMatrix4(m.matrixWorld)
+ for(const a of Object.keys(geom.attributes))if(!['position','color','normal'].includes(a))geom.deleteAttribute(a)
+ gs.push(geom)
+ }})
+ g=gs.length===1?gs[0]:mergeGeometries(gs)
+ }
+ const mesh=new T.InstancedMesh(g,propMat,512)
+ mesh.frustumCulled=false;mesh.castShadow=k!=='foam';mesh.receiveShadow=true;mesh.count=0
+ this.batches.set(k,mesh);this.scene.add(mesh)
+ }
+ put(k:string,x:number,z:number,y:number,ry:number,s=1){
+ const m=this.batches.get(k)
+ if(!m){if(!this.loading.has(k)&&this.files[k])void this.batch(k);return}
+ if(m.count===512)return
+ dummy.position.set(x-this.ox,y,z-this.oz);dummy.rotation.y=ry;dummy.scale.setScalar(s);dummy.updateMatrix();m.setMatrixAt(m.count++,dummy.matrix)
+ }
+ add(t:Tile){
+ const key=t.ox+','+t.oz
+ this.pending.delete(key)
+ let chunk=this.pool.pop()
+ if(!chunk){
+ const g=new T.PlaneGeometry(128,128,64,64).rotateX(-Math.PI/2)
+ const mesh=new T.Mesh(g,this.water),ground=new T.Mesh(g,this.terrain)
+ ground.receiveShadow=true;this.scene.add(mesh,ground)
+ chunk={...t,mesh,ground}
+ }
+ Object.assign(chunk,t)
+ chunk.mesh.geometry.setAttribute('field',new T.BufferAttribute(t.field,4))
+ this.chunks.set(key,chunk)
+ }
+ tiles(x:number,z:number){
+ const r=Math.ceil(this.view*1.5*Math.max(1,innerWidth/innerHeight/1.9))
+ for(const [key,c] of this.chunks)if(Math.max(Math.abs(c.ox+64-x),Math.abs(c.oz+64-z))>r+160){
+ c.mesh.visible=c.ground.visible=false;this.chunks.delete(key);this.pool.push(c)}
+ for(let i=Math.floor((x-r)/128);i<=Math.floor((x+r)/128);i++)for(let j=Math.floor((z-r)/128);j<=Math.floor((z+r)/128);j++){
+ const key=i*128+','+j*128
+ if(!this.chunks.has(key)&&!this.pending.has(key)){this.pending.add(key);this.worker.postMessage({x:i*128,z:j*128})}
+ }
+ }
+ height(x:number,z:number){return heightAt(x,z,this.time,this.wave)}
+ atmosphere(t:number,x:number,z:number){
+ const h=this.sky.minute(t),fog=this.sky.fog(t),f=this.sky.force(t)
+ const a=h<325?'night':h<365?'dawn':h<1060?'day':h<1100?'dusk':'night'
+ const b=h<325?'dawn':h<365?'day':h<1060?'dusk':'night'
+ const A=MOOD[a],B=MOOD[b],m=step(a==='night'?285:a==='dawn'?325:a==='day'?1020:1060,a==='night'?325:a==='dawn'?365:a==='day'?1060:1100,h)
+ const D=f>.4?MOOD.storm:f?MOOD.grey:MOOD.fogm,F=Math.max(fog,Math.min(1,f*2))
+ const mix=(k:'sunI'|'hemiI'|'night')=>(A[k]+(B[k]-A[k])*m)*(1-F)+F*D[k]
+ const blend=(c:T.Color,k:'sky'|'ground'|'sun'|'fog')=>c.set(A[k]).lerp(color.set(B[k]),m).lerp(color.set(D[k]),F)
+ const {light:l,hemi,water:{uniforms:u}}=this
+ blend(l.color,'sun');l.intensity=mix('sunI');blend(hemi.color,'sky');blend(hemi.groundColor,'ground');hemi.intensity=mix('hemiI')
+ u.uSun.value.fromArray(A.dir).lerp(vec.fromArray(B.dir),m).lerp(vec.fromArray(D.dir),F).normalize()
+ const quantum=160/l.shadow.mapSize.x
+ l.target.position.set(Math.round(x/quantum)*quantum,0,Math.round(z/quantum)*quantum)
+ l.position.copy(l.target.position).addScaledVector(u.uSun.value,160)
+ u.uSunC.value.copy(l.color).multiplyScalar(l.intensity/2.7);u.uHemi.value.copy(hemi.color).multiplyScalar(hemi.intensity/1.75)
+ U.uTint.value.fromArray(A.tint).lerp(vec.fromArray(B.tint),m).lerp(vec.fromArray(D.tint),F)
+ U.uDark.value=1-.58*mix('night')
+ U.uFog.value.set(100-80*fog,190-130*fog);this.scene.background=blend(U.uFogC.value,'fog')
+ }
+ draw(b:Helm,m:Motion,t:number,dt:number){
+ const {x,z,ry}=b,{world:w,sky:s,cam}=this
+ this.time+=dt;U.uTime.value=this.time
+ const tide=U.uTide.value=s.tide(t),e=w.edge(x,z,tide)
+ const follow=1-Math.exp(-dt*4)
+ this.view+=((m.v>10?92:e<46?50:56)-this.view)*follow
+ const lean=Math.max(0,19-e*.48)
+ const px=x+lean*(w.edge(x+14,z,tide)-w.edge(x-14,z,tide))/28,pz=z+lean*(w.edge(x,z+14,tide)-w.edge(x,z-14,tide))/28
+ if(!isFinite(this.cx)||Math.hypot(x-this.cx,z-this.cz)>80){this.cx=px;this.cz=pz}
+ this.cx+=(px-this.cx)*follow;this.cz+=(pz-this.cz)*follow
+ if(this.tick++%12===0)this.tiles(this.cx,this.cz)
+ const ox=this.ox=Math.round(x/2048)*2048,oz=this.oz=Math.round(z/2048)*2048
+ U.uShift.value.set(ox%4096,oz%4096)
+ for(let i=0;i<4;i++){const d=WAVES[i];U.uPhase.value.setComponent(i,2*Math.PI*((d[0]*ox+d[1]*oz)/d[2]%1))}
+ const cx=this.cx-ox,cz=this.cz-oz,r=this.view*.5,ar=innerWidth/innerHeight
+ cam.left=-r*ar;cam.right=r*ar;cam.top=r;cam.bottom=-r;cam.position.set(cx+185,185,cz+185);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix()
+ U.uFocus.value.set(x-ox,0,z-oz);U.uSurf.value=s.surf(t)
+ this.atmosphere(t,x-ox,z-oz)
+ this.wave=this.water.uniforms.uAmp.value=s.waveAt(w,x,z,t)*1.3
+ for(const batch of this.batches.values())batch.count=0
+ for(const c of this.chunks.values()){
+ c.mesh.position.set(c.ox+64-ox,0,c.oz+64-oz);c.ground.position.copy(c.mesh.position);c.mesh.visible=true;c.ground.visible=c.land
+ for(const p of c.props){
+ const dx=p[1]-this.cx,dz=p[2]-this.cz
+ if(Math.abs(dx-dz)>r*ar*1.42+18||Math.abs(dx+dz)>r*2.45+26)continue
+ if(p[0]==='gull'){const a=this.time*.42+p[3];this.put('gull',p[1]+Math.sin(a)*6,p[2]+Math.cos(a)*6,p[5]+Math.sin(a*3),a+1.57,1.4)}
+ else this.put(p[0],p[1],p[2],p[5]||this.height(p[1],p[2])+.1,p[3],p[4])
+ }}
+ for(const mesh of this.batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
+ const fx=Math.sin(ry),fz=Math.cos(ry),d=step(0,40,e),h=this.height(x,z)*d
+ this.boat.position.set(x-ox,h,z-oz)
+ this.boat.rotation.set(.9*Math.atan2(d*(this.height(x-fx*4,z-fz*4)-this.height(x+fx*4,z+fz*4)),8),ry,.7*Math.atan2(d*(this.height(x+fz*2,z-fx*2)-this.height(x-fz*2,z+fx*2)),4),'YXZ')
+ this.wake.position.set(x-ox-fx*15,h+.18,z-oz-fz*15);this.wake.rotation.y=ry;this.wake.visible=m.v>2
+ this.renderer.render(this.scene,cam)
+ }
+}
+

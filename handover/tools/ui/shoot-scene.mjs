@@ -1,0 +1,11 @@
+// node shoot-scene.mjs <project folder> <out folder> [shots|thumbs|all] [names] [--size 1440x810] [--scene reference/lookdev]
+// Renders real engine frames. "shots" are the backgrounds behind the interface, "thumbs" the transparent renders that sprites.py turns into pixels.
+import fs from 'fs'; import { serve, browser } from './lib.mjs';
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; }; const [w, h] = opt('--size', '1440x810').split('x'), scene = opt('--scene', 'reference/lookdev'); const [root, out, what = 'shots', names] = args; if (!out) { console.error('node shoot-scene.mjs <project folder> <out folder> [shots|thumbs|all] [names]'); process.exit(2); }
+fs.mkdirSync(out, { recursive: true }); const s = await serve(root), b = await browser({ gl: true }); const save = (f, url) => { const d = Buffer.from(url.split(',')[1], 'base64'); if (d.length < 2000) console.log('NEARLY EMPTY', f, d.length, 'bytes'); fs.writeFileSync(`${out}/${f}.png`, d); };
+const open = async () => { const p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', (e) => console.log('ERROR', String(e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('>', m.text().slice(0, 300)); }); await p.goto(`${s.base}${scene}/index.html?w=${w}&h=${h}`); await p.waitForFunction('window.READY', null, { timeout: 60000 }); return p; };
+let p = await open(); const pick = (all) => (names ? names.split(',') : all);
+if (what !== 'thumbs') for (const n of pick(await p.evaluate('Array.isArray(window.SHOTS) ? window.SHOTS : []'))) { const i = await p.evaluate((q) => window.shoot(q), n); save(n, await p.evaluate(() => document.querySelector('canvas').toDataURL('image/png'))); console.log(n, JSON.stringify(i), i.playable < .7 ? 'UNDER 70% PLAYABLE' : ''); }
+// a fresh page every 12 models: a long-lived graphics context silently returns blank pictures
+if (what !== 'shots') { let k = 0; for (const n of pick(await p.evaluate('window.MODELS_LIST'))) { if (k++ && k % 12 === 1) { await p.close(); p = await open(); } save(n, await p.evaluate((q) => window.thumb(q), n)); console.log(n); } }
+await b.close(); s.close();
