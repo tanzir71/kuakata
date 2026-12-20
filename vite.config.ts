@@ -1,2 +1,6 @@
-import {defineConfig} from 'vite'
-export default defineConfig({base:'./',build:{outDir:'docs',target:'es2022',chunkSizeWarningLimit:800}, worker:{format:'es'}})
+import { defineConfig } from 'vite'
+export default defineConfig({
+  base: './',
+  build: { outDir: 'docs', target: 'es2022', chunkSizeWarningLimit: 800 },
+  worker: { format: 'es' },
+})

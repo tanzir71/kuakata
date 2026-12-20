@@ -31,3 +31,30 @@ Ported the job generator, 10 shapes, 7 twists, deadlines, catch premiums, Boatya
 ## 7 · Add sound, phone layouts, offline caching and share cards
 
 Added four original instrumental themes and synthesized CC0 sound sources, sound and accessibility settings, touch and gamepad support, local high scores, PNG export, credits, detail levels and a subfolder-scoped offline cache. Suno's Create page reported zero credits for the month. No purchase made. The music uses original plucked and flute arrangements in Web Audio instead of Suno recordings. Build and play passed with no console errors. Next is the full test milestone.
+
+## 8 · Test voyages, tune the first trip and check the published build
+
+### What changed
+
+- Fixed low-tide navigation near Alipur. The route guide now finds a passage around the headland. Shallow water limits speed, and grounding uses the shoreline because the fishing-depth formula made parts of the river impassable.
+- The first dry-season run uses `jhau-1012` and points toward birds. Other seeds are still available. Added push-off guidance, a dedicated touch cruise button, readable menu labels and a tide readout on hover or touch.
+- Added a reaction interval for drift nets, logs, stakes and traffic. A fouled boat can be freed after a reload. A net hauled after the sea closes returns the fish. Fixed stale offline cache lookups, added licence files and expanded the project README and site metadata.
+- The strict TypeScript check now covers the game, build configuration and tests. The supplied pixel kit remains JavaScript. No test pages are published.
+
+### Results on the development machine
+
+| Check | Result |
+| --- | --- |
+| Simulation | 15 tests passed, including wave damage, shelter, net cover, hauling, a closure during a soak, supplies, saves and steering |
+| Mission rules | 15,336 offers. Of 7,253 sea points the farthest from shelter was 24.7 km. The shortest warning across 2,406 storms was 3 game hours |
+| Economy | Careful bot over 1,448 days had no boat losses. Careless bot over 1,411 days lost 39 boats |
+| Work | 200 sequential contracts across all ten types and seven twists. The bot advances to the task locations and supplies the required cargo to exercise stage transitions |
+| Water and scenery | Ten simulated five-minute sea routes averaged 96.7% to 100% navigable water. Twenty random offshore footprints contained at least 35 visible props each |
+| Scale | Chart distance to Char Bijoy rounds to 36 km. Four hours of cruise covers about 36 km. Wave phase was checked at origin changes along 500 km east |
+| Return and first sale | Sailed in from 14 km out without diesel, tested a separate tow, and reached Alipur with a catch in 308 seconds using simulated controls |
+| Browser journeys | 13 Playwright tests passed. Desktop Chrome and Chrome touch emulation each sailed for 60 seconds and resumed after reload. Checked camp, dawn, auction, boatyard, PNG export, history import, offline launch, blocked storage, mid-haul and storm saves. Also checked launch, steering and resume on Edge, Firefox and Playwright WebKit |
+| Rendering | About 2.96 MB to the first playable view. Warm sailing samples measured 59.9 fps on desktop Chrome and 59.9 fps in phone emulation, with peaks of 85 draws and 89,276 or 91,922 triangles respectively |
+
+### Limits and next checks
+
+The water, long-distance, bot and first-sale figures are simulation checks. The browser runs use seeded saves for specific situations. A new player's first trip, physical Android and iPhone hardware, native Safari and sustained mid-range phone frame rates still need field verification. The earlier simplifications for surf, shore interactions, traffic, visitor stops and procedural audio still apply. The game uses a fixed physics step, pooled scenery, a shared water shader and cached readings. Some UI and simulation updates still allocate memory.

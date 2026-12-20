@@ -1,20 +1,55 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kuakata – A Fishing and Sailing Game on the Bay of Bengal</title>
-<meta name="description" content="Sail a shampan along the Bangladesh coast in Kuakata, a free browser game. Read the tide, fish the Bay of Bengal and sell your catch at Alipur.">
-<meta name="author" content="Tanzir Rahman"><meta name="theme-color" content="#14223a">
-<link rel="canonical" href="https://tanzir71.github.io/kuakata/"><link rel="icon" href="./img/b_shampan.png">
-<meta property="og:title" content="Kuakata – Fishing on the Bangladesh Coast">
-<meta property="og:description" content="Take a shampan from Kuakata beach to the fishing grounds of the Bay of Bengal. Play in your browser with keyboard or touch.">
-<meta property="og:type" content="website"><meta property="og:url" content="https://tanzir71.github.io/kuakata/">
-<meta property="og:image" content="https://tanzir71.github.io/kuakata/coast.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Kuakata","url":"https://tanzir71.github.io/kuakata/","genre":["Fishing","Simulation"],"gamePlatform":"Web browser","isAccessibleForFree":true,"author":{"@type":"Person","name":"Tanzir Rahman","url":"https://tanziro.com/"}}</script>
-</head><body>
-<canvas id="sea" aria-label="Kuakata coast and your shampan"></canvas>
-<main id="ui"><section id="loading"><h1 class="t-big">Kuakata</h1><p class="t-title">Fishing on the Bay of Bengal</p><p class="t-body">Loading the coast…</p><noscript>Enable JavaScript and WebGL to sail.</noscript></section>
-<div id="hud"></div><div id="controls"></div><div id="menu"></div>
-<div id="rotate" class="t-title p-ink">Turn your phone sideways to sail</div>
-<a class="mark" href="https://tanziro.com" target="_blank" rel="noopener">tanziro.com</a></main>
-<script type="module" src="./src/main.ts"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Kuakata – A Fishing and Sailing Game on the Bay of Bengal</title>
+    <meta
+      name="description"
+      content="Sail a shampan along the Bangladesh coast in Kuakata, a free browser game. Read the tide, fish the Bay of Bengal and sell your catch at Alipur."
+    />
+    <meta name="author" content="Tanzir Rahman" />
+    <meta name="theme-color" content="#14223a" />
+    <link rel="canonical" href="https://tanzir71.github.io/kuakata/" />
+    <link rel="icon" href="./img/b_shampan.png" />
+    <meta property="og:title" content="Kuakata – Fishing on the Bangladesh Coast" />
+    <meta
+      property="og:description"
+      content="Take a shampan from Kuakata beach to the fishing grounds of the Bay of Bengal. Play in your browser with keyboard or touch."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tanzir71.github.io/kuakata/" />
+    <meta property="og:image" content="https://tanzir71.github.io/kuakata/coast.jpg" />
+    <meta property="og:image:alt" content="Gulls circle a shoal beside five fishing boats in the Bay of Bengal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Kuakata",
+        "url": "https://tanzir71.github.io/kuakata/",
+        "genre": ["Fishing", "Simulation"],
+        "gamePlatform": "Web browser",
+        "isAccessibleForFree": true,
+        "author": { "@type": "Person", "name": "Tanzir Rahman", "url": "https://tanziro.com/" }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="sea" aria-label="Kuakata coast and your shampan"></canvas>
+    <main id="ui">
+      <section id="loading">
+        <h1 class="t-big">Kuakata</h1>
+        <p class="t-title">Fishing on the Bay of Bengal</p>
+        <p class="t-body">Loading the coast…</p>
+        <noscript>Enable JavaScript and WebGL to sail.</noscript>
+      </section>
+      <div id="hud"></div>
+      <div id="controls"></div>
+      <div id="menu"></div>
+      <div id="rotate" class="t-title p-ink">Turn your phone sideways to sail</div>
+      <a class="mark" href="https://tanziro.com" target="_blank" rel="noopener">tanziro.com</a>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
