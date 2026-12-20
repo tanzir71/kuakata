@@ -20,3 +20,24 @@ button{color:inherit;cursor:pointer;touch-action:none}
  [data-name="Tide strip"]{top:8px!important}
 }
 @media(max-width:700px){[data-name="Tide strip"] svg{width:150px} [data-name="Place sign"]{top:80px!important} [data-name="Boat panel"] [data-name=Meters]{display:flex} [data-name="Boat panel"]{bottom:144px!important}}
+.modal #hud,.modal #controls,#menu:empty{display:none}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgb(20 34 58 / .38);padding:12px 12px 42px}
+#menu.title{justify-content:start;background:rgb(20 34 58 / .14);padding-left:5vw}
+.start,article{padding:10px 14px}
+article{max-width:min(96vw,600px);max-height:100%;overflow-y:auto;touch-action:pan-y}
+.wrap{flex-wrap:wrap}
+.credit{left:5vw;bottom:14px;max-width:72%;text-shadow:2px 2px var(--ink)}
+.intro{align-items:start;max-height:100%;overflow:auto;touch-action:pan-y}
+.start{min-width:280px}
+.btn{justify-content:center;flex:none}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,.btn:hover{outline:2px solid var(--sky)}
+input,select{color:var(--ink);background:var(--paper);border:none;padding:4px}
+#location,#boat,[data-name="Chart window"]{cursor:pointer}
+#chart{width:min(78vw,560px);max-height:54vh;object-fit:contain}
+#action,#hint{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#action{bottom:72px}
+#hint{top:92px}
+#hint>div{padding:0 7px}
+@media(max-width:950px),(pointer:coarse){#action{bottom:94px;right:20px;left:auto;transform:none}#hint{top:72px}#pad{bottom:40px}.intro{gap:7px}.intro .must{display:none}.start{gap:3px;padding:4px}}

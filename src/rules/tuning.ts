@@ -45,3 +45,4 @@ export const CAMP = { tideMarginM: 0.35, woodKg: 8, restPerH: 0.11, lateH: 20, w
 export const SAVE = { key: 'kuakata', everyS: 20, keepRuns: 50, version: 1 };
 export const MOTION={reverse:3,turn:[25,65,30],straight:1.5,clear:120,slip:2.2,loadedSlip:1.6,thrust:1.8,coast:4,draught:.5,fullDraught:.8,ground:.01}
 export type Season=keyof typeof YEAR.start
+export const NET={gap:1.9,pullS:15,period:4,strain:.34,release:.24}

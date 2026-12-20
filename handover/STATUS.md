@@ -7,3 +7,7 @@ Public game at https://tanzir71.github.io/kuakata/ from main /docs. GitHub API u
 Built the static game, real coast, worker tiles, tide and lighting, shampan, helm, chart window and touch steering. Strict build passed and W reached 5 km/h without console errors. The first sail starts facing south in the dry season. Shift also holds ahead. The shader interpolates the two shore fields directly as vertex attributes. Initial scenery uses scattered working boats and gulls. Diesel refills automatically for this milestone.
 
 Next up are fishing, markets and local saves. Full testing waits for milestone 8.
+
+## 2 · Catch fish and sell at the arot
+
+Added seeded seasons, title, pause, autosave, a working drift net and haul, ice, catch sorting, three calls per lot, debt, port stores, chart range and a shoal guide. Build, set out and keyboard sailing worked without console errors. A temporary tow handles an empty tank until milestone 4. The chart is a local view until milestone 6. UI kit helpers remain the supplied JavaScript, integrated with strict TypeScript. Next comes weather and the end of a run.

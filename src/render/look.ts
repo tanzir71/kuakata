@@ -69,7 +69,7 @@ export function waterMaterial() {
       float cr=smoothstep(.50,.86,hN+(fb(vec2(wd.x*.34,wd.y*.13)+uTime*.1)-.5)*.75)*step(.40,vn(vec2(wd.x*1.1,wd.y*.32)))*sea;
       float streak=smoothstep(.78,.84,vn(vec2(wd.x*.13,wd.y*2.1)+uTime*.05))*smoothstep(.48,.66,fb(wp*.04))*smoothstep(.9,2.2,uAmp)*.04;
       foam=max(foam,max(max(cr*.85,streak),surf)); c=mix(c,uFoam*(uHemi*.55+.42),foam*.82);
-      c=grade(c); for(int i=0;i<6;i++){ vec4 g=uGlow[i]; if(g.w>0.){ float q=length((vW.xz-g.xy)*vec2(1.,1.))/g.z; float a=smoothstep(1.,.25,q+(fb(wp*.16+uTime*.05)-.5)*.9); float sp=smoothstep(.58,.80,vn(wp*1.15+uTime*.5))*.75+smoothstep(.35,.9,fb(wp*.42-uTime*.1))*.45; c+=vec3(.10,.62,.60)*a*sp*g.w; } } gl_FragColor=vec4(c,smoothstep(-1.5,-.5,s)); 
+      c=grade(c); for(int i=0;i<6;i++){ vec4 g=uGlow[i]; if(g.w<0.){float q=distance(vW.xz,g.xy)/g.z; c=mix(c,vec3(.012,.05,.07),.4*(1.-smoothstep(.28,1.,q+.45*(fb(wp*.18)-.5))));}else if(g.w>0.){ float q=length((vW.xz-g.xy)*vec2(1.,1.))/g.z; float a=smoothstep(1.,.25,q+(fb(wp*.16+uTime*.05)-.5)*.9); float sp=smoothstep(.58,.80,vn(wp*1.15+uTime*.5))*.75+smoothstep(.35,.9,fb(wp*.42-uTime*.1))*.45; c+=vec3(.10,.62,.60)*a*sp*g.w; } } gl_FragColor=vec4(c,smoothstep(-1.5,-.5,s)); 
       #include <colorspace_fragment>
     }` });
 }

@@ -1,3 +1,4 @@
+import type {Voyage} from '../sim/voyage'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -43,11 +44,19 @@ export class Sea{
  root.traverse(o=>{if(o instanceof T.Mesh){o.material=propMat;o.receiveShadow=o.castShadow=true}})
  return root
  }
- async init(x:number,z:number){
+ reset(world:World,home:Home,sky:Sky){
+ this.world=world;this.sky=sky;this.cx=NaN;this.tick=0
+ this.worker.terminate();this.worker=new Worker(new URL('./tiles.worker.ts',import.meta.url),{type:'module'})
+ this.worker.onmessage=e=>this.add(e.data);this.worker.postMessage({seed:world.seed,home})
+ this.pending.clear()
+ for(const c of this.chunks.values()){c.mesh.visible=c.ground.visible=false;this.pool.push(c)}
+ this.chunks.clear()
+ }
+ async init(x:number,z:number,who='majhi'){
  this.tiles(x,z)
  const kit:{name:string,file:string}[]=await (await fetch('models/manifest.json')).json()
  for(const f of kit)this.files[f.name]=f.file
- const [ship,master,mate]=await Promise.all(['shampan','majhi','fisherman'].map(k=>this.model(k)))
+ const [ship,master,mate]=await Promise.all(['shampan',who,'fisherman'].map(k=>this.model(k)))
  for(const k of ['sail','lamp_pole'])ship.getObjectByName(k)!.visible=false
  for(const p of [master,mate]){
  for(const k of ['lower_sit','hat_mathal',...(p===mate?['hat_gamcha']:[])]){const part=p.getObjectByName(k);if(part)part.visible=false}
@@ -55,7 +64,7 @@ export class Sea{
  }
  mate.rotation.y=Math.PI
  this.boat.add(ship);this.boat.scale.setScalar(1.35)
- await Promise.all(['gull','dingi','foam'].map(k=>this.batch(k)))
+ await Promise.all(['gull','dingi','foam','float','cork'].map(k=>this.batch(k)))
  }
  async batch(k:string){
  this.loading.add(k)
@@ -129,12 +138,12 @@ export class Sea{
  U.uDark.value=1-.58*mix('night')
  U.uFog.value.set(100-80*fog,190-130*fog);this.scene.background=blend(U.uFogC.value,'fog')
  }
- draw(b:Helm,m:Motion,t:number,dt:number){
+ draw(b:Helm,m:Motion,t:number,dt:number,game:Voyage){
  const {x,z,ry}=b,{world:w,sky:s,cam}=this
  this.time+=dt;U.uTime.value=this.time
  const tide=U.uTide.value=s.tide(t),e=w.edge(x,z,tide)
  const follow=1-Math.exp(-dt*4)
- this.view+=((m.v>10?92:e<46?50:56)-this.view)*follow
+ this.view+=((game.run.net?.phase==='haul'?34:game.run.net?66:m.v>10?92:e<46?50:56)-this.view)*follow
  const lean=Math.max(0,19-e*.48)
  const px=x+lean*(w.edge(x+14,z,tide)-w.edge(x-14,z,tide))/28,pz=z+lean*(w.edge(x,z+14,tide)-w.edge(x,z-14,tide))/28
  if(!isFinite(this.cx)||Math.hypot(x-this.cx,z-this.cz)>80){this.cx=px;this.cz=pz}
@@ -157,6 +166,19 @@ export class Sea{
  if(p[0]==='gull'){const a=this.time*.42+p[3];this.put('gull',p[1]+Math.sin(a)*6,p[2]+Math.cos(a)*6,p[5]+Math.sin(a*3),a+1.57,1.4)}
  else this.put(p[0],p[1],p[2],p[5]||this.height(p[1],p[2])+.1,p[3],p[4])
  }}
+ for(let j=0;j<U.uGlow.value.length;j++){
+ const s=game.shoals[j],v=U.uGlow.value[j]
+ if(!s||s.d>180){v.w=0;continue}
+ v.set(s.x-ox,s.z-oz,s.r*.7,s.sign==='glow'?1:-1)
+ if(s.sign==='glow')continue
+ for(let i=0;i<(s.sign==='birds'?12:5);i++){
+ const a=i*2.4+this.time*.55,q=s.r*(.17+i*.032)
+ const X=s.x+q*Math.cos(a),Z=s.z+q*Math.sin(a)
+ this.put('foam',X,Z,this.height(X,Z)+.18,a,.6)
+ if(s.sign==='birds')this.put('gull',X,Z,4+i%4+Math.sin(a),-a,1.7)
+ }}
+ const net=game.run.net
+ if(net)for(let j=Math.floor(net.pulled*net.points.length);j<net.points.length;j++){const p=net.points[j];this.put(j%5?'float':'cork',p.x,p.z,this.height(p.x,p.z)+.25,0,1.4)}
  for(const mesh of this.batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
  const fx=Math.sin(ry),fz=Math.cos(ry),d=step(0,40,e),h=this.height(x,z)*d
  this.boat.position.set(x-ox,h,z-oz)
@@ -165,4 +187,3 @@ export class Sea{
  this.renderer.render(this.scene,cam)
  }
 }
-
