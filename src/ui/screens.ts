@@ -1,3 +1,5 @@
+import {ADRIFT} from '../rules/adrift'
+import {SAIL} from '../rules/tuning'
 import {summary,type Past,act,holdFresh,holdKg,iced} from '../rules/run'
 import {BOAT,FISH,PRICES,GEAR,type Season} from '../rules/tuning'
 import {SPECIES} from '../rules/fish'
@@ -30,7 +32,7 @@ export class Screens{
  page='title';active=false;last=-1;failed=false;returnTo='';info='';bid=0;timer=0;launch=(r:State)=>{}
  constructor(public game:Voyage, public saves:Saves){
  const hud=el('hud')
- hud.innerHTML='<div id="location"></div><div id="strip"></div><div id="boat"></div><div id="wallet"></div><div id="catch"></div><div id="hint"></div><div id="weather"></div><div id="action"></div><div id="keys"></div>'+mini('<canvas width="62" height="62" id="map" class="px" style="width:124px"></canvas>')
+ hud.innerHTML='<div id="location"></div><div id="strip"></div><div id="boat"></div><div id="wallet"></div><div id="catch"></div><div id="hint"></div><div id="gear"></div><div id="weather"></div><div id="action"></div><div id="keys"></div>'+mini('<canvas width="62" height="62" id="map" class="px" style="width:124px"></canvas>')
  el('strip').onpointermove=e=>{const svg=el('strip').querySelector('svg')!,bounds=svg.getBoundingClientRect(),u=this.last*8-120+Math.floor((e.clientX-bounds.left)/bounds.width*180)*8;el('strip').title=game.sky.clock(u)+' · '+game.sky.tide(u).toFixed(1)+' m'}
  el('location').onclick=()=>this.show('pause')
  el('boat').onclick=()=>this.press('KeyC')
@@ -61,6 +63,17 @@ export class Screens{
  (this.saves.loadRun()?body('Setting out replaces the current run.','ora'):'')+row(button('start','Set out',true),back));break
  case 'pause':
  html=card('Paused',hint(g.world.region(r.boat.x,r.boat.z).en+' · '+r.seed)+resume+row(button('help','How to play'),button('chart','Chart'),button('title','Title'))+(g.port?button('retire','Sell the boat and end this run'):''));break
+ case 'adrift':{
+ const a=r.rig
+ html=card('Adrift',title(r.boat.engine==='flooded'?'Engine flooded':'Tank empty')+hint('Wind '+g.sky.wind(r.t).kmh+' km/h · sail across or downwind')+
+ row(button('sail',a.sail?'Lower sail':'Raise sail',true,a.torn),button('pour','Pour a can',false,!r.boat.cans),button('signal',r.gear.radio===2?'Call on VHF':'Signal'))+
+ (r.boat.engine==='flooded'?button('dry','Dry the engine · 40 min',false,a.drying>0):'')+
+ hint('F · sail    Q / E · trim    R · row    Space · wait')+hint('Tow due by '+g.sky.clock(a.rescue||r.t+1200)+' · from Tk 600')+button('wait','Wait for a tow')+button('resume','Back to sea'));break}
+ case 'tools':html=card('Fishing gear',line('Depth',g.depth.toFixed(1)+' m')+line('Moon',pct(g.sky.moon(r.t)))+row(button('gear-cast','Cast · under 12 m'),button('gear-line','Line · over 8 m'),button('gear-stake',g.stake?'Lift stakes':'Stake · high tide'))+hint('Drift net · E near a shoal. After dark use L over glow, wait and dip.')+button('resume','Back to sea',true));break
+ case 'trade':{
+ const p=g.pickup!,k=p.kind
+ html=card(ADRIFT[k].t,(k==='trawler'||k==='fuelboat'?row(button('trade-buy',p.l+' L · Tk '+p.tkPerL+' / L',true,!p.l||r.money<p.tkPerL||r.boat.diesel>=40)):'')+
+ (k==='trawler'?row(button('trade-swap','5 kg fish for 8 L',false,holdKg(r)<5),button('trade-ice','5 kg fish for 20 kg ice',false,holdKg(r)<5),button('trade-news','Fleet news')):k==='fuelboat'?'':button('trade-take',k==='broken'?'Share 5 litres':k==='turtle'?'Free turtle':k==='dolphins'?'Follow':'Take aboard',true,k==='broken'&&r.boat.diesel<5))+button('resume','Leave'));break}
  case 'lost':html=card('Washed ashore',body('Five hours later · '+esc(g.near?.en||'on the coast'))+body('The arotdar stands you another shampan. Your catch is gone.')+line('Added to the debt','Tk 30,000')+line('Boats left',String(r.boats))+resume);break
  case 'retire':html=card('End this run?',body('Your score will go into Past runs.')+row(button('end','Sell and finish',true),back));break
  case 'end':{
@@ -126,6 +139,13 @@ export class Screens{
  }
  click(id:string){
  const g=this.game,r=g.run,b=r.boat
+ if(id.startsWith('gear-')){g.gear(id.slice(5));return}
+ if(id.startsWith('trade-')){g.trade(id.slice(6));return}
+ if(id==='dry'){r.rig.drying=SAIL.dry;r.strength=Math.max(0,r.strength-.1);g.anchor();g.say('Drying · hold Space to wait');id='resume'}
+ if(id==='sail'){this.show('');this.press('KeyF');return}
+ if(id==='pour'){act.can(r);id='resume'}
+ if(id==='signal'){g.signal();this.show('adrift');return}
+ if(id==='wait'){g.anchor();g.say('Hold Space to wait for a tow');id='resume'}
  if(id==='export'){download('kuakata.txt',this.saves.exportAll());return}
  if(id==='import'){
  const f=el('load') as HTMLInputElement
@@ -175,10 +195,13 @@ export class Screens{
  return
  }
  if(code==='Escape'){this.save();this.show('pause')}
+ if(code==='KeyG')this.show('tools')
+ if(code==='KeyL')g.toggleLamp()
+ if(code==='KeyF'&&g.dead&&!r.rig.torn){r.rig.sail=!r.rig.sail;g.anchor(false)}
  if(code==='KeyX'){r.weather.drogue=!r.weather.drogue;g.say(r.weather.drogue?'Sea anchor out':'Sea anchor in')}
  if(code==='KeyM')this.show('chart')
  if(code==='KeyC'&&act.can(r)){g.say('Can poured');this.save()}
- if(code==='KeyE')g.begin()
+ if(code==='KeyE'&&!r.rig.sail&&!r.rig.foul)g.begin()
  if(!r.net||r.net.phase==='shoot'){
  if(code==='ShiftLeft'){g.cruise=!g.cruise;r.move.fast=false}
  if(code==='KeyS')g.cruise=false
@@ -208,7 +231,10 @@ export class Screens{
  if(details&&!weather.firstChild)weather.innerHTML='<div class="row g8 p-ink"><span class="t-body"></span><button class="btn p-paper" data-key="KeyB">B · Bail</button><button class="btn p-paper" data-key="KeyX">X · Drogue</button></div>'
  if(!details)weather.replaceChildren()
  else{const text=weather.querySelector('span')!;text.textContent=warn+(h.drogue?' · holding bow':'');text.classList.toggle('red',danger&&h.until<3)}
- const focus=n?n.phase==='shoot'?'Cross the shoal · '+pct(n.cover):n.phase==='soak'?'Soaking · '+Math.floor(n.soak)+' min · hold Space to wait':(falling(n)?'Pull':'Rest')+' · '+pct(n.pulled)+' · strain '+bar(n.strain,C.orange):g.closed?'Sea closed to fishing':g.port?g.port.en+' · sell and load':target?arrow+(r.hold.length?'Alipur':'Shoal')+' · '+(gap/100).toFixed(1)+' km':'Look for birds'
+ const rig=r.rig
+ const tools=el('gear'),gearUI=(g.dead?'<button class="btn p-paper" data-act="adrift">Adrift</button><button class="btn p-paper" data-key="KeyR">Row</button>'+(rig.sail?'<button class="btn p-paper" data-key="KeyQ">−</button><button class="btn p-paper" data-key="KeyE">+</button>':''):'')+(g.night?'<button class="btn p-paper" data-key="KeyL">Lamp</button>':'')+(!n?button('tools','Gear'):'')
+ if(tools.dataset.view!==gearUI){tools.innerHTML=gearUI;tools.dataset.view=gearUI}
+ const focus=rig.horn?'Vessel crossing · slow':rig.drying>0?'Drying · '+Math.ceil(rig.drying)+' min':rig.sail?'Sail · trim '+Math.round(rig.trim*180/Math.PI)+'° · wind to '+Math.round((wind.to*180/Math.PI+450)%360)+'°':g.dead?'Rescue by '+sky.clock(rig.rescue)+' · hold Space':rig.lamp?'Gathering · '+Math.min(70,Math.round(rig.lit))+' / 70 min · moon '+pct(sky.moon(t)):g.pickup?ADRIFT[g.pickup.kind].t:n?n.phase==='shoot'?'Cross the shoal · '+pct(n.cover):n.phase==='soak'?'Soaking · '+Math.floor(n.soak)+' min · hold Space to wait':(falling(n)?'Pull':'Rest')+' · '+pct(n.pulled)+' · strain '+bar(n.strain,C.orange):g.closed?'Sea closed to fishing':g.port?g.port.en+' · sell and load':target?arrow+(r.hold.length?'Alipur':'Shoal')+' · '+(gap/100).toFixed(1)+' km':'Look for birds'
  el('hint').innerHTML='<div class="row g8 p-ink t-title">'+(this.failed?'Cannot save':g.message||focus)+'</div>'
  el('keys').innerHTML=keys(n?[['E',g.prompt],['Space','Wait']]:[['W S','Ahead / back'],['A D','Steer'],['Shift','Cruise'],['M','Chart']])
  const action=el('action')

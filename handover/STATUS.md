@@ -15,3 +15,7 @@ Added seeded seasons, title, pause, autosave, a working drift net and haul, ice,
 ## 3 · Ride out weather and record past runs
 
 Storm light, warning strip and cues, rain, breakers, waves, bailing, drogue, flooded engines, hull loss, washing ashore, route card, retirement, past runs and file export/import. Checkpoint resumes from calm water. The first version uses a fixed surf lull and saves the nearest named landing after loss. PNG follows in 7. Build, resume, sailing and pause passed the console check. Next up are rescue, traffic and night gear.
+
+## 4 · Sail home, signal for rescue and fish under a lamp
+
+Added rescue, wind, sail and trim, engine drying, rowing, trading and drift encounters, traffic, lamp, dip, cast and stake nets and line. Resumed the previous build and sailed without console errors. Traffic uses procedural lanes, the first trade menu offers fish swaps and fleet reports. Stationary drift gear remains scenery pending collision balancing. Next is walking and camping.

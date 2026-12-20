@@ -27,13 +27,13 @@ async function boot(){
  el('loading').remove()
  ui.show('title')
  const timer=new THREE.Timer();timer.connect(document)
- const step=1/60,prev={...r.boat},view={...r.boat},input={axis:0,turn:0,action:false,wait:false,bail:false}
+ const step=1/60,prev={...r.boat},view={...r.boat},input={axis:0,turn:0,action:false,wait:false,bail:false,row:false,trim:0}
  let accum=0,redraw=0
  function frame(ms:number){
  timer.update(ms)
  const dt=Math.min(.25,timer.getDelta()),b=r.boat
  accum+=dt
- input.axis=key('W')-key('S');input.turn=steer||key('D')-key('A');input.action=!!key('E');input.wait=down.has('Space');input.bail=!!key('B')
+ input.axis=key('W')-key('S');input.turn=steer||key('D')-key('A');input.action=!!key('E');input.wait=down.has('Space');input.bail=!!key('B');input.row=!!key('R');input.trim=key('E')-key('Q')
  while(accum>=step){
  Object.assign(prev,b)
  if(!ui.paused){game.step(step,input)}

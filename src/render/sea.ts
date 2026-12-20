@@ -188,6 +188,19 @@ export class Sea{
  this.put('foam',X,Z,this.height(X,Z)+.18,a,.6)
  if(s.sign==='birds')this.put('gull',X,Z,4+i%4+Math.sin(a),-a,1.7)
  }}
+ const rig=game.run.rig
+ this.boat.getObjectByName('sail')!.visible=rig.sail;this.boat.getObjectByName('lamp_pole')!.visible=rig.lamp
+ if(rig.sail)this.boat.getObjectByName('sail')!.rotation.y=rig.trim
+ U.uSL.value.set(x-ox,z-oz,0,rig.lamp?1:0);U.uSLr.value=[18,26,36][game.run.gear.lamp]
+ if(rig.lamp)for(const v of U.uGlow.value)v.w=0
+ for(const p of game.flotsam)if(p.d<130)this.put(pickupModels[p.kind],p.x,p.z,this.height(p.x,p.z),.74,1.25)
+ for(const p of game.boats)this.put(p.k,p.x,p.z,this.height(p.x,p.z),p.ry,1.3)
+ for(const p of rig.stakes)if(Math.hypot(x-p.x,z-p.z)<150)this.put('stake_net',p.x,p.z,0,0)
+ const target=game.shoals[0]
+ if(rig.guide>t&&target){
+ const a=Math.atan2(target.x-x,target.z-z)
+ this.put('shushuk_dolphin',x+Math.sin(a)*14,z+Math.cos(a)*14,Math.sin(this.time*2)*.45,a)
+ }
  const net=game.run.net
  if(net)for(let j=Math.floor(net.pulled*net.points.length);j<net.points.length;j++){const p=net.points[j];this.put(j%5?'float':'cork',p.x,p.z,this.height(p.x,p.z)+.25,0,1.4)}
  for(const mesh of this.batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
@@ -198,3 +211,4 @@ export class Sea{
  this.renderer.render(this.scene,cam)
  }
 }
+const pickupModels:Record<string,string>={trawler:'sea_trawler',jerrycan:'pickup_fuel',fuelboat:'fuel_barge',ghostnet:'net_floats',broken:'engine_nouka',teaboat:'tea_boat',driftwood:'drift_log',dolphins:'shushuk_dolphin',turtle:'olive_turtle'}
