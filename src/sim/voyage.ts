@@ -1,3 +1,5 @@
+import {board,task,perform,contract,canWork,finishStage,twist} from './work'
+import {WORK} from '../rules/tuning'
 import {land,walk,sleep,prepare} from './walking'
 import {survey} from '../rules/camp'
 import {adrift,ADRIFT,rescueIn} from '../rules/adrift'
@@ -12,13 +14,17 @@ import {makeSky} from '../rules/sky'
 import {cast,distance,lay,pull,falling,type Net} from './net'
 import {drive,motion} from './boat'
 export const startRun=(seed:string,season:Season,gentle=false,who='majhi')=>({
- ...newRun({seed,season,gentle,who}),weather:weather(),rig:rig(),quiet:"",move:motion(),net:null as Net|null,sort:null as Catch|null,sets:0,meals:1,stock:{} as Record<string,number>,track:[] as Point[]
+ ...newRun({seed,season,gentle,who}),weather:weather(),rig:rig(),quiet:"",move:motion(),job:contract(),net:null as Net|null,sort:null as Catch|null,sets:0,meals:1,stock:{} as Record<string,number>,track:[] as Point[]
 })
 export type State=ReturnType<typeof startRun>
 export type Input={turn:number,axis:number,action:boolean,wait:boolean,bail:boolean,row:boolean,trim:number}
 export class Voyage{
  world;sky;fish
  boats:ReturnType<typeof traffic>=[];flotsam:ReturnType<typeof adrift>=[]
+ get landing(){return this.port||this.world.known.find(p=>p.id==='kuakata'&&distance(p,this.run.boat)<=WORK.mooring)}
+ get offers(){return board(this)}
+ get job(){return task(this.run)}
+ get ready(){return canWork(this)}
  get pickup(){return this.flotsam.find(a=>a.d<=ADRIFT[a.kind].r)}
  get stake(){return this.run.rig.stakes.find(s=>distance(s,this.run.boat)<40)}
  get night(){return this.sky.light(this.run.t)==='night'}
@@ -37,14 +43,14 @@ export class Voyage{
  lose(){
  const r=this.run,b=r.boat
  const shore=this.world.places(b.x,b.z,4500)[0]||this.world.ports(b.x,b.z)[0]
- act.lose(r,shore);this.anchor();r.net=null;r.weather=weather();r.quiet='';this.scan()
+ act.lose(r,shore);r.job=contract();r.rig=rig();this.anchor();r.net=null;r.weather=weather();r.quiet='';this.scan()
  this.save();this.open(r.over?'end':'lost')
  }
  scan(){
  const {boat:b,t,fished}=this.run
  this.shoals=this.fish.near(b.x,b.z,t,1000,fished)
  this.flotsam=adrift(this.world,this.sky,this.run.seed,b.x,b.z,t,340).filter(q=>!this.run.taken.includes(q.id))
- this.boats=traffic(this.world,this.sky,b.x,b.z,t)
+ this.boats=traffic(this.world,this.sky,b.x,b.z,t,twist(this.run,'crowd'))
  const places=this.world.places(b.x,b.z,75)
  this.port=places.find(p=>p.kind==='port'&&p.d<58);this.near=places[0]
  }
@@ -63,7 +69,7 @@ export class Voyage{
  if(!r.camp){this.say('Move closer to land');return}
  this.say('Walk inland · E to look at a spot');this.open('')
  }else if(action==='return'){r.camp=null;this.open('')}
- else if(action==='sleep'){sleep(this.world,this.sky,r);this.open('morning')}
+ else if(action==='sleep'){sleep(this.world,this.sky,r);if(this.job?.kind==='camp'&&(r.camp!.at===this.job.place||distance(r.camp!,this.job)<350))finishStage(this);this.open('morning')}
  else{prepare(r,this.spot,action);this.open('spot')}
  this.save()
  }
@@ -71,6 +77,7 @@ export class Voyage{
  if(this.run.camp)return 'Look here'
  const {net:n,boat:b}=this.run
  if(n)return n.phase==='shoot'?'Let go':n.phase==='soak'?'Haul':falling(n)?'Pull':'Rest'
+ if(this.ready)return this.job!.kind==='load'||this.job!.kind==='board'?'Hold to load':'Trip · '+this.job!.kind
  if(this.port)return 'At the arot'
  if(this.pickup)return 'Alongside'
  if(this.stake)return 'Lift stakes'
@@ -87,6 +94,7 @@ export class Voyage{
  else if(n.phase==='soak'){n.phase='haul';this.save()}
  return
  }
+ if(this.ready){this.anchor();return}
  if(this.port){this.anchor();this.open('port');return}
  if(this.pickup){this.anchor();this.open('trade');return}
  if(this.stake){this.gear('stake');return}
@@ -187,6 +195,7 @@ export class Voyage{
  if(!r.track.length||distance(r.track.at(-1)!,b)>60){r.track.push({x:b.x,z:b.z});if(r.track.length>1000)r.track.shift()}
  if(i.axis&&(!n||n.phase==='shoot'))m.fast=false
  const a=r.rig,wind=this.sky.wind(r.t)
+ if(r.trip)perform(this,dt,i.action)
  const waiting=i.wait&&(m.fast||this.dead)&&(!n||n.phase==='soak')
  if(!waiting){this.wait=0;this.limit=0}
  else if(!this.limit){this.limit=this.sky.tideNext(r.t).at;this.wait=0}
@@ -215,17 +224,18 @@ export class Voyage{
  if(n){
  if(n.phase==='shoot'){lay(n,b);if(n.length>=GEAR.net.steps[r.gear.net].m+r.rig.bonus)this.begin()}
  else if(n.phase==='soak'){n.soak+=advance;if(n.soak>=FISH.soakFullMin)this.limit=r.t}
- else if(pull(n,dt,i.action,r.strength)){this.finish(n);return}
+ else if(pull(n,dt,i.action,r.strength,!!r.trip?.people)){this.finish(n);return}
  }
- m.cruise=this.cruise
+ m.cruise=this.cruise&&!r.rig.horn
  seaStep(r,this.world,this.sky,dt,i.bail)
+ if(twist(r,'swell')&&r.weather.height>.6)r.move.v*=1-dt*.13
  this.checkpoint()
  if(r.weather.blocked&&i.axis>0){this.anchor();this.say('Breakers · wait for the lull')}
  if(r.weather.drogue){i.axis=0;this.cruise=false;i.turn=0}
  if(i.row&&this.dead)m.fast=false
  const manual=this.dead&&!r.weather.drogue?(i.row?BOAT.row*(r.strength?1:.5):a.sail?sailSpeed(wind,b.ry,a.trim):0):0
  const power=b.diesel>0&&b.engine==='ok'?GEAR.engine.steps[r.gear.engine].v:0
- const distanceM=drive(b,m,this.world,this.sky,r.t,dt,i.turn,this.cruise?1:i.axis,holdKg(r)/this.cap,power*(r.weather.slam>0?.5:1),manual,this.dead||r.weather.drogue?wind.kmh/.6*SAIL.drift*(r.weather.drogue?.25:1):0)
+ const distanceM=drive(b,m,this.world,this.sky,r.t,dt,i.turn*(r.job.towing?WORK.towTurn:1),this.cruise?1:i.axis,holdKg(r)/this.cap,power*(r.job.towing?WORK.towSpeed:1)*(r.weather.slam>0?.5:1),manual,this.dead||r.weather.drogue?wind.kmh/.6*SAIL.drift*(r.weather.drogue?.25:1):0)
  act.move(r,distanceM,this.dead?i.row?'row':'sail':'engine',m.v>10)
  encounters(r,this.boats,dt,i.action)
  if(a.foul){this.anchor();this.say('Fouled · hold E to cut free')}

@@ -3,7 +3,7 @@ import type {Used,Lot,Catch} from './fish'
 import type {Sold} from './market'
 import type {Place,Point} from './world'
 import type {settle} from './market'
-export type Trip={type:string,pay:number,people:number,by?:number|null,stages:{place:string}[]}
+export type Trip=import('./generator').Offer
 export type Run=ReturnType<typeof newRun>
 export type Past=ReturnType<typeof summary>
 // One life at sea, as plain data. Every change goes through act, so the run can be saved at any moment and picked up again.

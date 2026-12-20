@@ -23,3 +23,7 @@ Added rescue, wind, sail and trim, engine drying, rowing, trading and drift enco
 ## 5 · Walk ashore, make camp and read the morning report
 
 Ported camp outcomes, shore walking, high-water contour, fire, tarp, meal, repairs, mooring, wildlife and morning report. Boarding again retrieves a slipped boat automatically. A spot opens on E rather than a hold. Build and resume sailing passed with a clean console. Next is the work generator, boatyard and chart.
+
+## 6 · Find work, plot a course and upgrade the shampan
+
+Ported the job generator, 10 shapes, 7 twists, deadlines, catch premiums, Boatyard and a zoomable chart with course marks, exploration and notes. Work is offered at Kuakata beach and ports. Ice cargo payout is reduced for delays. Small ports and char landings use proximity rather than docking geometry. Timed visitor walks advance the clock. Build and play passed with no console errors. Next is sound, mobile, settings, offline and credits.

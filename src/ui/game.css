@@ -45,4 +45,7 @@ input,select{color:var(--ink);background:var(--paper);border:none;padding:4px}
 #route{width:min(70vw,504px)}
 @media(max-height:530px){#weather{top:116px}.intro .start{display:grid;grid-template-columns:1fr 1fr}.intro{padding-bottom:10px}}#gear{position:absolute;right:24px;bottom:196px;display:flex;gap:4px}
 @media(max-width:950px),(pointer:coarse){#gear{bottom:144px;right:14px}}
+.offer{padding:4px 8px}
+#chart{height:auto;max-height:none;cursor:crosshair}
+.jobs article,.yard article{width:min(95vw,560px)}
 

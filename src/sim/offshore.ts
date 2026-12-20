@@ -14,9 +14,9 @@ export function sailSpeed(wind:{to:number,kmh:number},ry:number,trim:number){
  const error=Math.abs(angle(trim-a/2))
  return (SAIL.run+Math.sin(a)*(SAIL.reach-SAIL.run))*wind.kmh/20*Math.max(.45,1-Math.max(0,error-SAIL.trim*Math.PI/180))
 }
-export function traffic(world:World,sky:Sky,x:number,z:number,t:number){
+export function traffic(world:World,sky:Sky,x:number,z:number,t:number,crowd=false){
  const list=[],flow=sky.tide(t+4)>sky.tide(t)||sky.forecast(t)?-1:1
- const busy=!!sky.forecast(t),spacing=busy?90:T.spacing
+ const busy=crowd||!!sky.forecast(t),spacing=busy?90:T.spacing
  for(let i=Math.floor((x-T.radius)/T.lane);i<=Math.ceil((x+T.radius)/T.lane);i++){
  const X=i*T.lane+hash(i,1)*46,q=flow*t*T.speed+hash(i,5)*spacing
  for(let j=Math.floor((z-q-T.radius)/spacing);j<=Math.ceil((z-q+T.radius)/spacing);j++){

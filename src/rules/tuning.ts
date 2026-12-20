@@ -50,3 +50,5 @@ export const ROUGH={interval:7,jitter:3,bail:.08,hand:.04,slam:.02,quarter:.06,b
 export const SAIL={reach:6,run:4,trim:15,noGo:60,tear:45,dry:40,drift:.02,lampWait:70,stakeWait:745}
 export const TRAFFIC={radius:175,lane:245,spacing:310,speed:5,crash:.20,scrape:.03,clearance:52}
 export const WALK={speed:3.8,radius:26,turn:2.9,mend:20,repair:.2,wood:8}
+export const WORK={load:2,mooring:85,search:30,towSpeed:.6,towTurn:.65,smooth:1.15,melt:.65}
+

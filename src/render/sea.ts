@@ -1,3 +1,4 @@
+import {twist} from '../sim/work'
 import type {Voyage} from '../sim/voyage'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -206,7 +207,19 @@ export class Sea{
  if(s.seasonOf(s.dayOf(t))==='winter')this.put('olive_turtle',H-6,J-3,y,-.8)
  }
  }
- const rig=game.run.rig
+ const rig=game.run.rig,job=game.job
+ if(twist(game.run,'fog')&&s.minute(t)<540)U.uFog.value.set(20,60)
+ if(job&&job.place==='sea'&&job.kind!=='catch'&&Math.hypot(job.x-x,job.z-z)<155)this.put(job.kind==='meet'?'sea_trawler':game.run.trip?.type==='lostnet'?'net_floats':'engine_nouka',job.x,job.z,this.height(job.x,job.z),1.8,1.3)
+ if(game.run.job.towing)this.put('engine_nouka',x-21*Math.sin(ry),z-21*Math.cos(ry),this.height(x,z),ry,1.2)
+ const count=game.run.trip?.people||0
+ if(game.run.stage>0&&!game.run.job.towing)for(let i=0;i<count;i++){
+ const a=(i%2-.5)*1.6,d=1+Math.floor(i/2)
+ this.put('fisherman',x+a*Math.cos(ry)+d*Math.sin(ry),z-a*Math.sin(ry)+d*Math.cos(ry),this.height(x,z)+.9,ry)
+ }
+ this.boat.getObjectByName('net_pile')!.scale.setScalar(1+.12*game.run.gear.net)
+ if(game.run.gear.radio)this.put('item_radio',x+1,z,this.height(x,z)+1.7,ry)
+ if(game.run.gear.lamp===2)this.put('item_led',x,z,this.height(x,z)+3,ry)
+
  this.boat.getObjectByName('sail')!.visible=rig.sail;this.boat.getObjectByName('lamp_pole')!.visible=rig.lamp
  if(rig.sail)this.boat.getObjectByName('sail')!.rotation.y=rig.trim
  U.uSL.value.set(x-ox,z-oz,0,rig.lamp?1:0);U.uSLr.value=[18,26,36][game.run.gear.lamp]
